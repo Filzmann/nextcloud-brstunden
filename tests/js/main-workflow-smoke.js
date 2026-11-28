@@ -2,7 +2,7 @@ const assert = require('assert');
 const {
     FakeElement,
     createElementMap,
-} = require('../../../localbase/tests/js/helpers/fake-dom.js');
+} = require('../../../test-harness/js/helpers/fake-dom.js');
 
 class FakeCellButton extends FakeElement {
     constructor(dataset) {
