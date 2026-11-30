@@ -211,7 +211,13 @@
 
     function setSelectedEntry(entry) {
         state.selectedEntry = entry;
-        const canEdit = Boolean(entry && entry.canEdit !== false);
+        // Ohne Zell-Auswahl bearbeiten wir den eigenen Eintrag des gewählten Monats.
+        // Ob eigene Einträge bearbeitbar sind, entscheidet serverseitig allein die
+        // Berechtigung hours.entry.manage-own (BR-Mitgliedschaft), nicht die UI.
+        const isOwn = !entry || entry.userId === state.currentUser?.uid;
+        const canEdit = isOwn
+            ? Boolean(state.permissions['hours.entry.manage-own'])
+            : Boolean(entry && entry.canEdit !== false);
         byId('brs-entry-hours').disabled = !canEdit;
         byId('brs-entry-fobi-hours').disabled = !canEdit;
         byId('brs-entry-note').disabled = !canEdit;

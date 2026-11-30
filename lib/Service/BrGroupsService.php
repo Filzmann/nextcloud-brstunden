@@ -20,7 +20,7 @@ class BrGroupsService {
     public const ROLES = [self::ROLE_MEMBER, self::ROLE_CHAIR, self::ROLE_DEPUTY];
     private const PROVIDER_APP_ID = 'flz_permission_matrix';
     private const SUPPORTED_CONTRACT_VERSION = '1.0';
-    private const SUPPORTED_DEFINITION_VERSION = 1;
+    private const MIN_SUPPORTED_DEFINITION_VERSION = 1;
     /** @var array<string,mixed>|null */
     private ?array $resolved = null;
 
@@ -67,7 +67,7 @@ class BrGroupsService {
         } catch (Throwable) {
             return $this->resolved = $this->unavailable('INCOMPATIBLE', $this->t('Der öffentliche BR-Rollenvertrag (flz_permission_matrix V1) ist inkompatibel.'));
         }
-        if ($contractVersion !== self::SUPPORTED_CONTRACT_VERSION || $definitionVersion !== self::SUPPORTED_DEFINITION_VERSION) {
+        if ($contractVersion !== self::SUPPORTED_CONTRACT_VERSION || $definitionVersion < self::MIN_SUPPORTED_DEFINITION_VERSION) {
             return $this->resolved = $this->unavailable('INCOMPATIBLE', $this->t('Der BR-Rollenvertrag (flz_permission_matrix V1) besitzt eine nicht unterstützte Version.'));
         }
         if ($valid !== true || !is_int($definitionRevision) || $definitionRevision < 1 || !is_string($checksum) || strlen($checksum) !== 64) {
