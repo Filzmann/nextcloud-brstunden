@@ -34,11 +34,19 @@ foreach ($iterator as $file) {
 foreach (glob("{$root}/templates/*.php") ?: [] as $file) {
     $collect((string)file_get_contents($file), $file, '/\$l->t\(\'([^\']+)\'/');
 }
+$jsPattern = '/translate\(\'' . 'brstunden' . '\',\s*\'([^\']+)\'/';
+$fixtureKey = '__synthetic_js_catalog_key__';
+$collect("translate('brstunden', '__synthetic_js_catalog_key__'); translate('other_app', '__synthetic_foreign_js_catalog_key__');", 'synthetic-js-fixture', $jsPattern);
+if (!isset($keys[$fixtureKey]) || isset($keys['__synthetic_foreign_js_catalog_key__']))
+{
+    throw new RuntimeException('JavaScript-L10N-Collector erkennt den app-eigenen Schlüssel nicht korrekt.');
+}
+unset($keys[$fixtureKey]);
 $jsIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/js", FilesystemIterator::SKIP_DOTS));
 foreach ($jsIterator as $file) {
     if ($file->getExtension() !== 'js' || $file->getFilename() === 'l10n.js') continue;
     $source = (string)file_get_contents($file->getPathname());
-    $collect($source, $file->getPathname(), '/translate\(\'' . 'brstunden' . '\,\s*\'([^\']+)\'/');
+    $collect($source, $file->getPathname(), $jsPattern);
     $collect($source, $file->getPathname(), '/\bl10n\.t\(\'([^\']+)\'/');
 }
 $info = (string)file_get_contents("{$root}/appinfo/info.xml");

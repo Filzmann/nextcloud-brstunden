@@ -70,6 +70,18 @@ namespace {
     assertSameValue('BR-Vorsitz', $valid->groupIdForRole(BrGroupsService::ROLE_CHAIR), 'Chair role must use the public chair identity.');
     assertSameValue('BR-Stellvertretung', $valid->groupIdForRole(BrGroupsService::ROLE_DEPUTY), 'Deputy role must use the public deputy identity.');
 
+    // Realer Provider-Stand: flz_permission_matrix projiziert die aktuelle
+    // flz_organization-Definitionsversion (derzeit 5) in beide Versionsfelder.
+    $providerCurrent = new TestBrGroupsService(
+        true,
+        new BrRoleSnapshot(true, 5, 5, 'BR-Mitglieder', 'BR-Vorsitz', 'BR-Stellvertretung'),
+        new BrGroupsTestLogger(),
+    );
+    assertSameValue('VALID', $providerCurrent->snapshot()['status'], 'A current flz_permission_matrix V1 snapshot (definition version 5) must be accepted.');
+    assertSameValue('BR-Mitglieder', $providerCurrent->groupIdForRole(BrGroupsService::ROLE_MEMBER), 'Member role must resolve for the current provider snapshot.');
+    assertSameValue('BR-Vorsitz', $providerCurrent->groupIdForRole(BrGroupsService::ROLE_CHAIR), 'Chair role must resolve for the current provider snapshot.');
+    assertSameValue('BR-Stellvertretung', $providerCurrent->groupIdForRole(BrGroupsService::ROLE_DEPUTY), 'Deputy role must resolve for the current provider snapshot.');
+
     $missing = new TestBrGroupsService(false, null, new BrGroupsTestLogger());
     assertSameValue('MISSING', $missing->snapshot()['status'], 'A disabled provider must fail closed.');
     assertSameValue(null, $missing->groupIdForRole(BrGroupsService::ROLE_MEMBER), 'A missing provider must not expose fallback groups.');

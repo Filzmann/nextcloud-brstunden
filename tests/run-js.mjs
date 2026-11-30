@@ -12,6 +12,7 @@ runJavaScriptSuite({
         'tests/js/model-smoke.js',
         'tests/js/hour-repository-smoke.js',
         'tests/js/main-workflow-smoke.js',
+        'tests/js/entry-form-permission-smoke.js',
         'tests/js/overview-smoke.js',
         'tests/js/persistent-horizontal-scroll-smoke.js',
     ],
