@@ -115,7 +115,11 @@ begrenzt (keine `NoAdminRequired`-Attribute; Schreibzugriffe CSRF-geschützt).
 Die Vorschau wird mit `nosniff` und `Content-Security-Policy: sandbox`
 ausgeliefert und im Adminbereich per lokal gebündeltem PDF.js
 (`js/vendor/pdfjs`, gepinnt und im CycloneDX-Inventar
-`resources/third-party-components.cdx.json` erfasst) gerendert. Die
+`resources/third-party-components.cdx.json` erfasst) gerendert. Die zentrale
+Quelle ist das Kategorie-A-Paket `flz_shared/packages/pdfjs` (ADR 0001); die
+app-lokale Kopie wird reproduzierbar daraus gebaut
+(`php scripts/build-app-bundle.php --component=pdfjs` in `flz_shared`), und
+der Parent-Scanner erzwingt pro PURL identische Baumhashes über alle Apps. Die
 Markierungs-Koordinaten werden clientseitig per `convertToPdfPoint` aus den
 Klicks berechnet und serverseitig gegen die geparsten Seitengrenzen validiert.
 
