@@ -30,8 +30,9 @@ namespace {
     $initial = $settings->state();
     assertSameValue(1, $initial['approved']['version'], 'The existing payroll layout must be represented by approved version 1.');
     assertSameValue('de-DE', $initial['approved']['outputLocale'], 'The current German document output must stay reproducible.');
-    assertSameValue('ambulante dienste e.V.', $initial['approved']['organizationName'], 'The existing organization name must remain the default.');
-    assertSameValue('Berlin', $initial['approved']['issuePlace'], 'The existing issue place must remain the default.');
+    assertSameValue('Organisation', $initial['approved']['organizationName'], 'The bundled default must be generic and organization-neutral.');
+    assertSameValue('Musterstadt', $initial['approved']['issuePlace'], 'The bundled default issue place must be generic.');
+    assertSameValue('text', $initial['approved']['headerMode'], 'The bundled default must render a plain text header, not an organization-specific image.');
     assertSameValue(null, $initial['draft'], 'A fresh installation must not invent an unapproved draft.');
 
     $draftInput = [
@@ -74,7 +75,7 @@ namespace {
     $approvedState = $settings->approveDraft();
     assertSameValue(2, $approvedState['approved']['version'], 'Approving a draft must atomically activate its immutable version.');
     assertSameValue(null, $approvedState['draft'], 'An approved draft must no longer be pending.');
-    assertSameValue('ambulante dienste e.V.', $settings->version(1)['organizationName'], 'Historical approved versions must remain reproducible.');
+    assertSameValue('Organisation', $settings->version(1)['organizationName'], 'The generic bundled version 1 must remain reproducible.');
     assertSameValue('Beispiel Organisation e.V.', $settings->version(2)['organizationName'], 'The newly approved version must retain its validated content.');
 
     $resolved = $settings->resolveText(
@@ -90,6 +91,34 @@ namespace {
 
     $config->values['brstunden'][DocumentTemplateSettingsService::CONFIG_KEY] = '{broken';
     assertSameValue(1, $settings->approved()['version'], 'Corrupt configuration must safely fall back to the bundled approved default.');
+
+    // Bestehender, bereits gespeicherter organisationsspezifischer Stand (AD mit Bildkopf) bleibt gültig und unverändert.
+    $legacyConfig = new class implements IAppConfig {
+        public array $values = [];
+        public function getValueString(string $appId, string $key, string $default = ''): string { return $this->values[$appId][$key] ?? $default; }
+        public function setValueString(string $appId, string $key, string $value): void { $this->values[$appId][$key] = $value; }
+    };
+    $legacyConfig->values['brstunden'][DocumentTemplateSettingsService::CONFIG_KEY] = json_encode([
+        'schemaVersion' => 1,
+        'approvedVersion' => 1,
+        'versions' => [1 => [
+            'version' => 1,
+            'outputLocale' => 'de-DE',
+            'headerMode' => 'legacy-image',
+            'organizationName' => 'ambulante dienste e.V.',
+            'organizationAddress' => "Wilhelm-Kabus-Str. 21-35\n10829 Berlin-Schöneberg",
+            'issuePlace' => 'Berlin',
+            'introText' => '',
+            'footerText' => '',
+        ]],
+        'draft' => null,
+    ], JSON_THROW_ON_ERROR);
+    $legacySettings = new DocumentTemplateSettingsService($legacyConfig, new class implements \OCP\IConfig {
+        public function getSystemValueString(string $key, string $default = ''): string { return $key === 'locale' ? 'de-DE' : $default; }
+    });
+    $legacyApproved = $legacySettings->approved();
+    assertSameValue('legacy-image', $legacyApproved['headerMode'], 'A stored organization-specific v1 with image header must remain valid and unchanged.');
+    assertSameValue('ambulante dienste e.V.', $legacyApproved['organizationName'], 'A stored organization-specific v1 must keep its organization data.');
 
     echo "DocumentTemplateSettingsService tests passed\n";
 }

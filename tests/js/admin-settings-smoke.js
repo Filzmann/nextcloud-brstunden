@@ -64,10 +64,15 @@ const previewElements = new Map([
     ['brstunden-preview-footer', {textContent: ''}],
 ]);
 
+global.CustomEvent = class CustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init && init.detail; }
+};
+const dispatchedEvents = [];
 global.document = {
     addEventListener(type, listener) {
         if (type === 'DOMContentLoaded') domReady = listener;
     },
+    dispatchEvent(event) { dispatchedEvents.push(event); return true; },
     getElementById(id) {
         if (id === 'brstunden-capability-settings') return form;
         if (id === 'brstunden-capability-status') return status;
@@ -139,12 +144,24 @@ require('../../js/admin-settings.js');
     }});
     assert.strictEqual(approveButton.disabled, false);
 
+    // Mit installiertem AdminForm-Modul wird das Formular-Payload mitgesendet
+    globalThis.OCA = {BrStunden: {AdminForm: {instance: {payload: () => ({formMode: 'custom-pdf', formFile: 'form-templates/x.pdf', anchors: {br_hours: {page: 1, x: 1, y: 2, size: 12, align: 'right'}}})}}}};
+    response = {ok: true, payload: {ok: true, state: {draft: {version: 3, form: {mode: 'custom-pdf'}}}}};
+    await documentSubmit({preventDefault() {}});
+    const bodyWithForm = JSON.parse(requests[3].options.body);
+    assert.strictEqual(bodyWithForm.form.formMode, 'custom-pdf');
+    assert.deepStrictEqual(bodyWithForm.form.anchors.br_hours, {page: 1, x: 1, y: 2, size: 12, align: 'right'});
+    assert.ok(bodyWithForm.document.organizationName, 'Document payload must stay alongside the form payload');
+    delete globalThis.OCA;
+    const approveIndex = 4;
+
     response = {ok: true, payload: {ok: true, state: {approved: {version: 2}}}};
     await approveClick();
-    assert.strictEqual(requests[3].url, '/nextcloud/apps/brstunden/api/document-settings/approve');
-    assert.strictEqual(requests[3].options.method, 'POST');
+    assert.strictEqual(requests[approveIndex].url, '/nextcloud/apps/brstunden/api/document-settings/approve');
+    assert.strictEqual(requests[approveIndex].options.method, 'POST');
     assert.strictEqual(approveButton.disabled, true);
     assert.strictEqual(documentStatus.textContent, 'Vorlage v2 wurde freigegeben.');
+    assert.ok(dispatchedEvents.some((event) => event.type === 'brstunden-document-state' && event.detail && event.detail.approved), 'State changes must be published for the form module');
 
     console.log('BRStunden admin settings smoke test passed.');
 })().catch((error) => {

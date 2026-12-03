@@ -272,3 +272,73 @@
         grid-template-columns: 1fr;
     }
 }
+
+.brs-form-mode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.brs-form-upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.brs-form-preview {
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-large);
+    background: var(--color-background-hover);
+}
+
+.brs-form-pages {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 12px;
+    overflow-x: auto;
+}
+
+.brs-form-page {
+    position: relative;
+    align-self: flex-start;
+    border: 1px solid var(--color-border-dark);
+    border-radius: var(--border-radius);
+    background: var(--color-main-background);
+    cursor: crosshair;
+}
+
+.brs-form-page canvas {
+    display: block;
+}
+
+.brs-form-markers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.brs-form-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--color-primary-element);
+    color: var(--color-primary-element-text);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.brs-anchor-table input[type='number'] {
+    width: 90px;
+}
+
+.brs-anchor-table th,
+.brs-anchor-table td {
+    padding: 4px 8px;
+}

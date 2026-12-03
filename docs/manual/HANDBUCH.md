@@ -19,4 +19,11 @@ Admin-Bereich der App eingerichtet und konfiguriert.
 
 ![Admin-Bereich mit synthetischen Demo-Daten](screenshots/admin.png)
 
+Im Admin-Bereich der App werden die organisationsbezogenen Stammdaten der
+Abrechnung gepflegt. Optional kann dort statt des integrierten Standardformulars
+ein eigenes PDF-Formular hochgeladen werden: Nach dem Upload markieren Sie in
+der Vorschau pro Feld (Name, Monat, BR-Stunden, Fortbildungsstunden, Gesamt)
+die Stelle, an die der Wert eingetragen wird. Gespeichert wird der Entwurf,
+freigegeben wird er separat; erst die freigegebene Version erzeugt Abrechnungen.
+
 Alle Screenshots in diesem Handbuch zeigen ausschließlich synthetische Demo-Daten.

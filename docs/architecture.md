@@ -82,6 +82,44 @@ Vorlagenversion und Ausgabelocale im Dokument; es entsteht kein
 personenbezogenes Ausstellungsregister. Frühere freigegebene
 Konfigurationsversionen bleiben für deterministische Reproduktion erhalten.
 
+### Formularmodi
+
+Jede Dokumentversion hat einen `formMode`:
+
+- `builtin` (Standard): Das integrierte Formular wird vom eigenen Renderer mit
+  festem Layout erzeugt. Die gebündelte Erstversion ist organisationsneutral
+  (Textkopf, Platzhalter-Stammdaten); ein bereits gespeicherter
+  organisationsspezifischer Stand (z. B. mit Bildkopf `legacy-image` in
+  Version 1) bleibt gültig und unverändert.
+- `custom-pdf`: Die Administration lädt ein eigenes PDF-Formular hoch. Es wird
+  content-addressiert (`<sha256>.pdf`) in der BRStunden-AppData unter
+  `form-templates/` abgelegt; der AppConfig-Zustand referenziert nur den Hash.
+  Nicht mehr referenzierte Dateien werden beim Persistieren entfernt.
+
+Beim `custom-pdf`-Modus markiert die Administration pro Anker-Feld
+(`member_name`, `member_address`, `month_label`, `issue_date`, `br_hours`,
+`fobi_hours`, `total_hours`) eine Eintragsstelle (Seite, x, y in PDF-Punkten,
+Schriftgröße, Ausrichtung links/rechts/zentriert). Pflichtfelder sind Name,
+Monat und die drei Stundensummen. Die Markierungen liegen ausschließlich in der
+versionierten Dokumentkonfiguration; sie enthalten keine Dateiinhalte.
+
+Das Rendering überlagert die Werte per inkrementellem PDF-Update
+(`lib/Pdf/`): Der Parser liest klassische xref-Tabellen, xref-Streams,
+Objektströme und FlateDecode, lehnt verschlüsselte und gedrehte Dokumente ab
+und hängt neue Objekte plus eine neue xref-Sektion an, ohne die
+Original-Bytes zu verändern. Seiten-`/Contents` und `/Resources` werden als
+neue Objektversionen mit zusätzlichen eigenen Schriften (`BrF*`) ergänzt.
+
+Upload, Vorschau und Zustand bleiben auf den nativen Nextcloud-Adminbereich
+begrenzt (keine `NoAdminRequired`-Attribute; Schreibzugriffe CSRF-geschützt).
+Die Vorschau wird mit `nosniff` und `Content-Security-Policy: sandbox`
+ausgeliefert und im Adminbereich per lokal gebündeltem PDF.js
+(`js/vendor/pdfjs`, gepinnt und im CycloneDX-Inventar
+`resources/third-party-components.cdx.json` erfasst) gerendert. Die
+Markierungs-Koordinaten werden clientseitig per `convertToPdfPoint` aus den
+Klicks berechnet und serverseitig gegen die geparsten Seitengrenzen validiert.
+
+
 Ein Processing `temporary_admin_full_access` wäre im heutigen Scope falsch:
 BR-Stunden besitzt keinen nativen Admin-Bypass und keine app-lokale
 Vollzugriffsfreigabe. Diese Nichtanwendbarkeit wird bei jeder Änderung der

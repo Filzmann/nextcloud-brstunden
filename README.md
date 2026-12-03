@@ -23,6 +23,11 @@ Enthalten:
 - Die sechs Fachberechtigungen werden im nativen Nextcloud-Adminbereich über
   Auswahlfelder den semantischen BR-Rollen zugeordnet. Technische Gruppen-IDs
   werden nicht als Berechtigung gespeichert.
+- Die PDF-Abrechnung verwendet ein generisches, organisationsneutrales
+  Standardformular; im Adminbereich kann alternativ ein eigenes PDF-Formular
+  hochgeladen und pro Zahlenfeld die Eintragsstelle markiert werden. Die
+  Markierungen werden versioniert mit dem Dokument-Entwurf gespeichert und
+  erst nach Freigabe verwendet.
 
 Die App besitzt keinen fachlichen Nextcloud-Admin-Bypass: Auch native
 Administrierende erhalten ohne fachliche Rolle keine Stundenrechte. Daher ist

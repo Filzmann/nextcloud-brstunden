@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Generisches Standardformular: Die gebündelte Vorlage ist organisationsneutral
+  (Textkopf, Platzhalter-Stammdaten); bestehende gespeicherte Vorlagen bleiben
+  unverändert gültig.
+- Eigenes PDF-Formular: Die Administration kann im App-Adminbereich ein PDF
+  hochladen (AppData, content-addressiert) und pro Feld die Eintragsstelle in
+  einer PDF.js-Vorschau markieren; die Abrechnung wird per inkrementellem
+  PDF-Update an den markierten Stellen überlagert. Upload/Vorschau sind auf den
+  nativen Adminbereich begrenzt und CSRF-geschützt. PDF.js 6.2.108 ist lokal
+  gebündelt und im CycloneDX-Inventar erfasst.
+
 - JavaScript-L10N-Collector erkennt app-eigene Übersetzungsschlüssel wieder; eine synthetische Positiv-/Fremd-App-Probe sichert das bestehende Gate ab.
 
 - min-version auf Nextcloud 33 angehoben: NC 29–32 sind offiziell EOL (25.11.2026); der RC-Kompatibilitätsgate zeigte auf NC 29 eine nicht vorhandene private API (`AppManager::getEnabledApps()`).
