@@ -8,6 +8,7 @@ runJavaScriptSuite({
     root,
     testFiles: [
         'tests/js/category-a-browser-consumer-smoke.mjs',
+        'tests/js/pdfjs-loader-smoke.mjs',
         'tests/js/admin-settings-smoke.js',
         'tests/js/admin-form-smoke.js',
         'tests/js/model-smoke.js',

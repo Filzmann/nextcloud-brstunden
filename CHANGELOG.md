@@ -40,9 +40,18 @@
 - min-version auf Nextcloud 33 angehoben: NC 29–32 sind offiziell EOL (25.11.2026); der RC-Kompatibilitätsgate zeigte auf NC 29 eine nicht vorhandene private API (`AppManager::getEnabledApps()`).
 - L10N-Migration (ZM-06): sichtbare Texte über Nextcloud-l10n (deutsche Quelltexte, Kataloge `l10n/en.*` + `l10n/en_GB.*`), inkl. `tests/Ui/L10nCatalogContractTest.php` und `docs/l10n-inventory.md`.
 
-- Zustandslose Browserbausteine aus `flz_shared` 0.1.0 werden als geprüftes,
+- Zustandslose Browserbausteine aus `flz_shared` 0.3.0 werden als geprüftes,
   app-lokales Bundle unter `window.OCA.BrStunden.Shared` ausgeliefert.
   LocalBase-Browserassets sind keine Laufzeitabhängigkeit.
+- Der app-lokale pdfjs-Loader (dynamischer Import von
+  `js/vendor/pdfjs/pdf.min.mjs` plus `GlobalWorkerOptions`-Konfiguration) wird
+  durch das zentrale Kategorie-A-Modul `shared/pdfjs-loader`
+  (`window.OCA.BrStunden.Shared.pdfjs.load()`) aus dem `flz_shared`-
+  Browser-Bundle ersetzt; `templates/admin.php` und `templates/index.php`
+  laden `shared/pdfjs-loader` vor dem ersten Konsumenten. Die app-lokale
+  PDF.js-Kopie unter `js/vendor/pdfjs` bleibt bestehen und wird vom Loader
+  geladen (gleiche Worker-/Font-/CMap-URLs); Preview, Anchors und Rendering
+  bleiben app-lokal.
 - Der isolierte Browser-Consumer-Smoke verwendet absolute Quelldateipfade in
   der VM, damit die Coverage-Messung ausgeführte Kategorie-A- und App-Dateien
   eindeutig zuordnet.

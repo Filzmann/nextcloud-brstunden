@@ -73,6 +73,16 @@ foreach (['formMode', 'anchor-page', 'anchor-x', 'anchor-y', 'anchor-size', 'anc
 if (!str_contains($template, "script(Application::APP_ID, 'admin-form')") || !is_file($root . '/js/admin-form.js')) {
     throw new RuntimeException('The custom form module must be loaded in the admin template.');
 }
+$loaderInclude = "script('brstunden', 'shared/pdfjs-loader')";
+$loaderPos = strpos($template, $loaderInclude);
+$formPos = strpos($template, "script(Application::APP_ID, 'admin-form')");
+if ($loaderPos === false || $formPos === false || $loaderPos > $formPos || !is_file($root . '/js/shared/pdfjs-loader.js')) {
+    throw new RuntimeException('The admin template must load the shared pdfjs-loader before the admin-form consumer.');
+}
+$adminFormScript = (string)file_get_contents($root . '/js/admin-form.js');
+if (!str_contains($adminFormScript, 'window.OCA.BrStunden.Shared.pdfjs.load') || str_contains($adminFormScript, 'js/vendor/pdfjs/pdf.min.mjs')) {
+    throw new RuntimeException('admin-form.js must use the central shared pdfjs-loader instead of a local pdf.min.mjs import.');
+}
 foreach (["documentSettings#uploadForm", "documentSettings#formPreview", "documentSettings#state"] as $route) {
     if (!str_contains($routes, $route)) {
         throw new RuntimeException('Custom form routes are missing: ' . $route);

@@ -10,6 +10,7 @@ const requiredAssets = [
     'api-client.js',
     'model.js',
     'overlay.js',
+    'pdfjs-loader.js',
     'repository.js',
     'ui.js',
     'LICENSE',
@@ -29,7 +30,7 @@ if (lock.schema !== 1
     || lock.app_namespace !== 'BrStunden'
     || lock.browser_global !== 'window.OCA.BrStunden.Shared'
     || lock.packages?.browser?.name !== '@filzmann/shared-browser'
-    || lock.packages?.browser?.version !== '0.1.0'
+    || lock.packages?.browser?.version !== '0.3.0'
     || !/^[a-f0-9]{64}$/.test(lock.packages?.browser?.sha256 || '')
     || Object.keys(lock.packages || {}).join(',') !== 'browser') {
     throw new Error('Der Browser-Lock beschreibt nicht ausschließlich das isolierte brstunden-Bundle.');
@@ -50,6 +51,7 @@ for (const asset of ['api-client', 'model', 'repository', 'ui']) {
 
 const loadOrder = new Map([
     ['shared/api-client', 'modules/api'],
+    ['shared/pdfjs-loader', 'modules/api'],
     ['shared/model', 'models/hour-entry'],
     ['shared/repository', 'repositories/hour-repository'],
     ['shared/ui', 'modules/format'],
@@ -106,6 +108,7 @@ window.window = window;
 window.OC = {
     generateUrl: path => `/index.php${path}`,
     requestToken: 'brstunden-token',
+    linkTo: (app, path) => `/index.php/apps/${app}/${path}`,
 };
 
 const context = vm.createContext({
@@ -124,6 +127,7 @@ for (const relative of [
     'js/shared/api-client.js',
     'js/shared/model.js',
     'js/shared/overlay.js',
+    'js/shared/pdfjs-loader.js',
     'js/shared/repository.js',
     'js/shared/ui.js',
     'js/modules/api.js',
@@ -146,6 +150,18 @@ if (!shared?.api?.ApiClient
 }
 if ('LocalBase' in window) {
     throw new Error('Das app-lokale Browser-Bundle erzeugt weiterhin window.LocalBase.');
+}
+
+// pdfjs-Loader aus dem Kategorie-A-Bundle: assetUrl baut die app-lokalen
+// js/vendor/pdfjs-Adressen; load() bleibt lazy (Import erst bei Aufruf).
+if (typeof shared?.pdfjs?.load !== 'function' || typeof shared?.pdfjs?.assetUrl !== 'function') {
+    throw new Error('Das app-lokale Browser-Bundle stellt keinen pdfjs-Loader unter Shared.pdfjs bereit.');
+}
+if (shared.pdfjs.assetUrl('pdf.min.mjs') !== '/index.php/apps/brstunden/js/vendor/pdfjs/pdf.min.mjs'
+    || shared.pdfjs.assetUrl('pdf.worker.min.mjs') !== '/index.php/apps/brstunden/js/vendor/pdfjs/pdf.worker.min.mjs'
+    || shared.pdfjs.assetUrl('standard_fonts/') !== '/index.php/apps/brstunden/js/vendor/pdfjs/standard_fonts/'
+    || shared.pdfjs.assetUrl('cmaps/') !== '/index.php/apps/brstunden/js/vendor/pdfjs/cmaps/') {
+    throw new Error('Der gebündelte pdfjs-Loader bildet die app-lokalen Asset-URLs nicht korrekt.');
 }
 
 const repository = new window.BRStunden.repositories.HourRepository(window.BRStunden.api);
