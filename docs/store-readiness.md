@@ -66,8 +66,8 @@ Laufs: **unabhängige Berechtigungen** — die App darf nicht von
 1. Sauberen Commit des erreichten Stands (Arbeitsbaum enthält weitere
    uncommittete Entwicklungsarbeit; `build-app-store-candidate.sh` verlangt
    einen sauberen Baum oder `--commit`).
-2. Zertifikats-PR für `CN=brstunden` bei nextcloud/app-certificate-requests
-   (Schlüssel + CSR lokal unter `~/.nextcloud/certificates/`).
+2. Zertifikats-PR für `CN=brstunden` bei nextcloud/app-certificate-requests:
+   **PR #1544 angelegt 04.12.2026** (Branch `cert-brstunden`, DCO sign-off); Schlüssel + CSR lokal unter `~/.nextcloud/certificates/brstunden.{key,csr}`. Wartet auf Merge durch das Nextcloud-Team.
 3. App-Registrierung auf apps.nextcloud.com (App-ID `brstunden`).
 4. Kandidaten bauen (`scripts/build-app-store-candidate.sh --app brstunden
    --label <version>`), in DDEV signieren (`occ integrity:sign-app`),
