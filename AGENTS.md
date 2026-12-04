@@ -23,7 +23,7 @@ BRStunden soll BR-Mitgliedern erlauben, fuer vergangene Monate ihre geleisteten 
 Kernprozess:
 
 - Ein BR-Mitglied ist ein Nextcloud-User in der semantischen
-  Mitgliedergruppe des gemeinsamen LocalBase-BR-Gruppenvertrags.
+  Mitgliedergruppe der app-lokal konfigurierten BR-Rollen-Gruppen.
 - Jedes BR-Mitglied traegt pro Monat die eigenen BR-Stunden ein.
 - Pro Kalenderjahr wird eine tabellarische Uebersicht ueber alle BR-Mitglieder und Monate erzeugt.
 - Fehlende Monate werden pro BR-Mitglied ermittelt.
@@ -47,18 +47,23 @@ Parent-Unterverzeichnis `nextcloud-dev` gesteuert. Bei einem eigenständigen
 Checkout ist der lokale DDEV-Pfad zuerst anhand der realen Umgebung zu
 ermitteln.
 
-BRStunden nutzt gemeinsame Basisbausteine aus der Hilfsapp `localbase`. In der lokalen Nextcloud muss `localbase` aktiviert sein, bevor BRStunden vollstaendig lauffaehig ist.
-
-Der versionierte LocalBase-Vertrag ist die einzige Laufzeitquelle für
-Mitglieder-, Vorsitz- und Stellvertretungsgruppe. Vorsitzende und
-Stellvertretungen müssen zugleich Mitglieder der konfigurierten
-Mitgliedergruppe sein. Fehlende, beschädigte oder widersprüchliche Verträge
-werden serverseitig abgewiesen; BRStunden benennt keine Gruppen um und
-verändert keine Mitgliedschaften.
+BRStunden ist store-fähig und eigenständig installierbar: `appinfo/info.xml`
+deklariert keine App-Abhängigkeiten. Die BR-Rollen-Gruppen (Mitglied, Vorsitz,
+Stellvertretung) werden app-lokal in der eigenen AppConfig konfiguriert und
+serverseitig gegen vorhandene Nextcloud-Gruppen validiert; fehlende,
+ungültige oder gelöschte Gruppen sperren den Fachzugriff fail-closed.
+Hat der Admin lokal nichts konfiguriert, werden stattdessen die
+BR-Identitätsgruppen der zentralen Organisationsdefinition
+(`flz_organization`, öffentlicher V1-Vertrag) übernommen; eine vorhandene
+lokale Zuordnung hat Vorrang, eine ungültige lokale Zuordnung sperrt ohne
+stillen Quellenwechsel. BRStunden benennt keine Gruppen um, legt keine an
+und verändert keine Mitgliedschaften. `flz_organization`,
+`flz_permission_matrix`, `flz_data_protection` und `orgsuite` sind optionale
+Integrationen (öffentliche Event-/Capability-Verträge); ihr Fehlen ist ein
+gültiger Standalone-Zustand — die App funktioniert auch ohne sie.
 
 Wichtige Pruefungen:
 
-    ddev exec -d /var/www/html/html php occ app:list | grep -i localbase
     ddev exec -d /var/www/html/html php occ status
     ddev exec -d /var/www/html/html php occ app:list
     ddev exec -d /var/www/html/html php occ app:enable brstunden
@@ -88,19 +93,26 @@ Wichtige Pruefungen:
   `PRIVACY-DECISION-REQUIRED`. Der öffentliche V1-Provider liest ausschließlich
   diesen Katalog; eine zweite Registry oder kopierte Policyquelle ist verboten.
 - BRStunden besitzt keinen nativen Admin-Bypass und deshalb keinen
-  app-lokalen Vollzugriffsschalter. Die Fachberechtigungen werden getrennt von
-  den kanonischen LocalBase-Rollen Mitglied, Vorsitz und Stellvertretung
-  gespeichert und serverseitig aufgelöst. Eigene Stunden und Abrechnungen
-  bleiben selbstbezogen; fremde Abrechnung, Reminder-Vorschau und die
-  standardmäßig inaktive Fremdkorrektur verwenden jeweils eigene Rechte.
-  PermissionProvider und Negativtests sichern diese begründete
-  Nichtanwendbarkeit. Sobald ein nativer Adminpfad hinzukommt, muss die
-  Bewertung im selben Änderungssatz erneut erfolgen.
+  app-lokalen Vollzugriffsschalter. Die Fachberechtigungen werden unabhängig
+  von anderen Apps gespeichert: Die sechs Rechte werden den semantischen
+  Rollen Mitglied, Vorsitz und Stellvertretung zugeordnet, und die Rollen
+  lösen sich app-lokal aus den konfigurierten Nextcloud-Gruppen serverseitig
+  auf. Eigene Stunden und Abrechnungen bleiben selbstbezogen; fremde
+  Abrechnung, Reminder-Vorschau und die standardmäßig inaktive Fremdkorrektur
+  verwenden jeweils eigene Rechte. PermissionProvider und Negativtests sichern
+  diese begründete Nichtanwendbarkeit. Sobald ein nativer Adminpfad
+  hinzukommt, muss die Bewertung im selben Änderungssatz erneut erfolgen.
 
 ## Verbindliche Suite-Navigation
 
-- BRStunden besitzt keinen eigenen Nextcloud-Hauptnavigationseintrag. `orgsuite` stellt den gemeinsamen Einstieg `BR` bereit.
-- Das Template bindet das zentrale OrgSuite-Menue mit `data-suite="br"` und `data-current-app="brstunden"` ein.
+- Ist `orgsuite` aktiv, stellt es den gemeinsamen Einstieg `BR` bereit; das
+  Template bindet dazu das Host-Element mit `data-suite="br"` und
+  `data-current-app="brstunden"` ein. Die OrgSuite-Assets werden von OrgSuite
+  global injiziert und dürfen nicht hart aus dem App-Template geladen werden.
+- Ohne aktives OrgSuite-Menü registriert der `StandaloneNavigationListener`
+  einen eigenen Hauptnavigationseintrag (nur wenn das öffentliche
+  `SuiteMenuCapability`-Menü fehlt, deaktiviert ist oder die App nicht in
+  `menu_apps` führt).
 - Stunden- und Uebersichtsrechte bleiben ausschliesslich serverseitig in BRStunden; Menuesichtbarkeit ist keine Berechtigung.
 
 
@@ -142,6 +154,19 @@ Einzelne Checks, die durch die Testlaeufer gebuendelt werden:
 - `AGENTS.md` enthält ausschließlich verbindliche Arbeits-, Sicherheits-,
   Architektur- und Prüfregeln. Zusätzliche Dokumente werden in `README.md`
   mit eindeutiger Zuständigkeit eingeordnet.
+
+## Bedienungsbeständigkeit
+
+„Was funktioniert, darf bleiben“ (verbindlich ab 2026-12-04): Bewährte
+Navigation, Bezeichnungen, Position und Reihenfolge häufig benutzter
+Bedienelemente, Symbole, semantische Farben, Standardwerte und Interaktionen
+bleiben erhalten; sichtbare Änderungen brauchen einen konkreten Nutzen und
+erfolgen als kleinste wirksame Änderung. Die vollständige Regel steht im
+lokalen Skill `work-in-nextcloud-app` (Abschnitt „UI and accessibility
+contract“). Das Release-Gate „Bedienungsregression“ ist in
+`docs/manual-acceptance.md` verankert; wesentliche geplante Änderungen am
+erlernten Bedienablauf benötigen vor regulärer Umsetzung bzw. Veröffentlichung
+die explizite Freigabe durch Simon.
 
 ## Parent-Governance-Vertrag: 2
 
