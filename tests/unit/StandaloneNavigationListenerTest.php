@@ -16,7 +16,7 @@ namespace OCP {
     }
 }
 namespace OCP\App { interface IAppManager { public function isEnabledForUser(string $appId, \OCP\IUser $user): bool; } }
-namespace OCP\Capabilities { interface ICapabilitiesManager { public function getCapabilities(): array; } }
+namespace OC { class CapabilitiesManager { public function getCapabilities(bool $public = false, bool $initialState = false): array { return []; } } }
 namespace OCP\EventDispatcher {
     class Event {}
     interface IEventListener { public function handle(Event $event): void; }
@@ -27,7 +27,7 @@ namespace {
     use OCA\BrStunden\Listener\StandaloneNavigationListener;
     use OCA\BrStunden\Vendor\Filzmann\Shared\SuiteNavigation\SuiteMenuReader;
     use OCP\App\IAppManager;
-    use OCP\Capabilities\ICapabilitiesManager;
+    use OC\CapabilitiesManager;
     use OCP\EventDispatcher\Event;
     use OCP\IL10N;
     use OCP\INavigationManager;
@@ -46,9 +46,9 @@ namespace {
         public function __construct(public bool $orgsuiteEnabled) {}
         public function isEnabledForUser(string $appId, IUser $user): bool { return $appId === 'orgsuite' && $this->orgsuiteEnabled; }
     }
-    final class NavTestCapabilities implements ICapabilitiesManager {
+    final class NavTestCapabilities extends CapabilitiesManager {
         public function __construct(public array $capabilities, public bool $throws = false) {}
-        public function getCapabilities(): array {
+        public function getCapabilities(bool $public = false, bool $initialState = false): array {
             if ($this->throws) { throw new RuntimeException('capabilities broken'); }
             return $this->capabilities;
         }
@@ -73,7 +73,7 @@ namespace {
         'order' => 90,
     ];
 
-    $run = static function (?IUser $user, bool $orgsuiteEnabled, ?ICapabilitiesManager $capabilities) use (&$expectedEntry): array {
+    $run = static function (?IUser $user, bool $orgsuiteEnabled, ?CapabilitiesManager $capabilities) use (&$expectedEntry): array {
         $navigation = new NavTestNavigation();
         $listener = new StandaloneNavigationListener(
             new NavTestSession($user),
@@ -88,7 +88,7 @@ namespace {
     };
 
     $user = new NavTestUser();
-    $caps = static fn (array $capabilities, bool $throws = false): ICapabilitiesManager => new NavTestCapabilities($capabilities, $throws);
+    $caps = static fn (array $capabilities, bool $throws = false): CapabilitiesManager => new NavTestCapabilities($capabilities, $throws);
 
     assertSameValue([], $run(null, false, $caps([])), 'Ohne angemeldeten Benutzer darf kein Menüeintrag erscheinen.');
     assertSameValue([], $run($user, true, $caps([])), 'OrgSuite aktiv ohne Capability-Vertrag: OrgSuite übernimmt die Navigation, kein eigener Eintrag.');

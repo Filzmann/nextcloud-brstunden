@@ -7,7 +7,7 @@ namespace OCA\BrStunden\Listener;
 use OCA\BrStunden\Vendor\Filzmann\Shared\SuiteNavigation\StandaloneNavigationListener as SuiteStandaloneNavigationListener;
 use OCA\BrStunden\Vendor\Filzmann\Shared\SuiteNavigation\SuiteMenuReader;
 use OCP\App\IAppManager;
-use OCP\Capabilities\ICapabilitiesManager;
+use OC\CapabilitiesManager;
 use OCP\IL10N;
 use OCP\INavigationManager;
 use OCP\IURLGenerator;
@@ -32,7 +32,7 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
         IUserSession $userSession,
         IAppManager $appManager,
         INavigationManager $navigation,
-        ?ICapabilitiesManager $capabilities,
+        ?CapabilitiesManager $capabilitiesManager,
         IURLGenerator $url,
         IL10N $l10n,
     ) {
@@ -40,11 +40,7 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
             $userSession,
             $appManager,
             $navigation,
-            new SuiteMenuReader($capabilities ?? new class implements ICapabilitiesManager {
-                public function getCapabilities(): array {
-                    return [];
-                }
-            }),
+            new SuiteMenuReader($capabilitiesManager),
             self::APP_ID,
             self::SUITE,
             static fn (): array => [
