@@ -21,6 +21,7 @@ final class Admin implements ISettings {
         return new TemplateResponse(Application::APP_ID, 'admin', [
             'assignments' => $this->settings->current(),
             'roleSource' => $this->groups->snapshot(),
+            'configuredGroups' => $this->groups->configuredGroups(),
             'documentState' => $this->documentSettings->state(),
         ]);
     }

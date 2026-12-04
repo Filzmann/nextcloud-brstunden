@@ -8,8 +8,15 @@ Development-Prototyp. Nicht produktiv und nicht rechtssicher.
 
 Enthalten:
 
-- BR-Mitglieder sowie Vorsitz und Stellvertretung aus dem gemeinsamen,
-  versionierten LocalBase-BR-Rollenvertrag.
+- Store-fähige, eigenständig installierbare App: keine harten App-Abhängigkeiten
+  in `appinfo/info.xml`; `flz_permission_matrix`, `flz_data_protection` und
+  `orgsuite` sind optionale Integrationen.
+- BR-Mitglieder sowie Vorsitz und Stellvertretung aus den app-lokal im
+  Adminbereich konfigurierten BR-Rollen-Gruppen (unabhängige Berechtigungen,
+  fail-closed bei fehlender oder ungültiger Konfiguration). Ist lokal nichts
+  konfiguriert, werden vorhandene BR-Identitätsgruppen der
+  Organisationsdefinition (`flz_organization` V1) übernommen; die App
+  funktioniert aber auch komplett ohne andere Apps (Standalone).
 - Monatliche Stundeneintraege pro BR-Mitglied, getrennt nach BR-Stunden und FoBi-Stunden.
 - Jahresuebersicht mit Monaten als Spalten und BR-Mitgliedern als Zeilen.
 - Fehlende Monate je Mitglied.
@@ -21,8 +28,9 @@ Enthalten:
   Stellvertretung dürfen standardmäßig zusätzlich Abrechnungen anderer
   BR-Mitglieder erzeugen und die Reminder-Vorschau lesen.
 - Die sechs Fachberechtigungen werden im nativen Nextcloud-Adminbereich über
-  Auswahlfelder den semantischen BR-Rollen zugeordnet. Technische Gruppen-IDs
-  werden nicht als Berechtigung gespeichert.
+  Auswahlfelder den semantischen BR-Rollen zugeordnet. Die Rollen-Gruppen
+  werden dort ebenfalls app-lokal gepflegt; technische Gruppen-IDs werden
+  nicht als Berechtigung gespeichert.
 - Die PDF-Abrechnung verwendet ein generisches, organisationsneutrales
   Standardformular; im Adminbereich kann alternativ ein eigenes PDF-Formular
   hochgeladen und pro Zahlenfeld die Eintragsstelle markiert werden. Die

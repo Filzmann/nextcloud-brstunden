@@ -19,6 +19,16 @@ Admin-Bereich der App eingerichtet und konfiguriert.
 
 ![Admin-Bereich mit synthetischen Demo-Daten](screenshots/admin.png)
 
+Zuerst ordnen Sie im Admin-Bereich unter „BR-Rollen-Gruppen“ den drei
+BR-Rollen (Mitglied, Vorsitz, Stellvertretung) je eine vorhandene
+Nextcloud-Gruppe zu. Ohne gültige Zuordnung bleiben alle Fachzugriffe
+gesperrt — sofern nicht bereits BR-Identitätsgruppen in der zentralen
+Organisationsdefinition (`flz_organization`) hinterlegt sind; diese werden
+automatisch übernommen, bis Sie hier eine app-lokale Zuordnung speichern.
+Anschließend ordnen Sie unter „Berechtigungen“ die sechs Fachberechtigungen
+den BR-Rollen zu. Die Berechtigungsmatrix-App (`flz_permission_matrix`) ist
+optional und zeigt diese Rechte nur an.
+
 Im Admin-Bereich der App werden die organisationsbezogenen Stammdaten der
 Abrechnung gepflegt. Optional kann dort statt des integrierten Standardformulars
 ein eigenes PDF-Formular hochgeladen werden: Nach dem Upload markieren Sie in

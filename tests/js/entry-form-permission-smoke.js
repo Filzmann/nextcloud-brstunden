@@ -6,7 +6,6 @@ const {
 const ELEMENT_IDS = [
     'brs-notice',
     'brs-year',
-    'brs-load-year',
     'brs-entry-form',
     'brs-entry-month',
     'brs-entry-hours',
@@ -76,6 +75,7 @@ function freshScenario(permissions) {
                 defaultMonth: 2,
                 currentYear: 2026,
                 currentMonth: 2,
+                years: [2026],
                 permissions
             };
         }

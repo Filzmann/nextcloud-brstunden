@@ -25,6 +25,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const roleForm = document.getElementById('brstunden-role-settings');
+    const roleStatus = document.getElementById('brstunden-role-status');
+    if (roleForm) {
+        roleForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const groups = {};
+            for (const role of ['member', 'chair', 'deputy']) {
+                groups[role] = String(roleForm.elements['role_' + role]?.value || '').trim();
+            }
+            if (roleStatus) roleStatus.textContent = 'BR-Rollen-Gruppen werden gespeichert …';
+            try {
+                const response = await fetch(OC.generateUrl('/apps/brstunden/api/role-settings'), {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
+                    body: JSON.stringify({groups}),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Die BR-Rollen-Gruppen konnten nicht gespeichert werden.');
+                if (roleStatus) roleStatus.textContent = 'Die BR-Rollen-Gruppen wurden gespeichert.';
+            } catch (error) {
+                if (roleStatus) roleStatus.textContent = error instanceof Error ? error.message : 'Die BR-Rollen-Gruppen konnten nicht gespeichert werden.';
+            }
+        });
+    }
+
     const documentForm = document.getElementById('brstunden-document-settings');
     const documentStatus = document.getElementById('brstunden-document-status');
     const previewButton = document.getElementById('brstunden-document-preview');

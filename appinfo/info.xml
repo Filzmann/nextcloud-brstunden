@@ -4,17 +4,33 @@
     <id>brstunden</id>
     <name>BR-Stunden</name>
     <summary>Monatliche Erfassung und Jahresuebersicht von BR-Stunden.</summary>
-    <description>Erfasst BR-Stunden je BR-Mitglied und Monat, erzeugt Jahresuebersichten und erinnert am Monatsende an fehlende Eintraege.</description>
+    <description lang="de">Erfasst BR-Stunden je BR-Mitglied und Monat und erzeugt Jahresübersichten.
+
+**Funktionen**
+- Monatliche Stundenerfassung je BR-Mitglied
+- Monats- und Jahresübersichten
+- Erinnerung am Monatsende an fehlende Einträge
+
+Serverseitige Berechtigungen auf Basis der app-lokal gewählten Gremiumsgruppen (fail-closed). Offene App von Filzmann Software – mehr unter https://simonbeyer.de/filzmann/</description>
+    <description lang="en">Records works-council hours per council member and month and generates yearly overviews.
+
+**Features**
+- Monthly hour recording per council member
+- Monthly and yearly overviews
+- End-of-month reminder for missing entries
+
+Server-side permissions based on the app-locally selected council groups (fail-closed). Open app by Filzmann Software – learn more at https://simonbeyer.de/filzmann/</description>
     <version>0.4.4</version>
     <licence>agpl</licence>
-    <author>Simon / ChatGPT-Prototyp</author>
+    <author>Filzmann Software</author>
     <namespace>BrStunden</namespace>
     <category>organization</category>
-    <bugs>https://example.invalid</bugs>
+    <website>https://github.com/Filzmann/flz-full-suite</website>
+    <bugs>https://github.com/Filzmann/nextcloud-brstunden/issues</bugs>
+    <repository type="git">https://github.com/Filzmann/nextcloud-brstunden</repository>
     <dependencies>
+        <php min-version="8.3"/>
         <nextcloud min-version="33" max-version="35"/>
-        <app>flz_permission_matrix</app>
-        <app>orgsuite</app>
     </dependencies>
     <settings>
         <admin>OCA\BrStunden\Settings\Admin</admin>

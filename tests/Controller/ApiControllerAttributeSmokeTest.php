@@ -21,6 +21,7 @@ namespace {
 
     use OCA\BrStunden\Controller\ApiController;
     use OCA\BrStunden\Controller\CapabilitySettingsController;
+    use OCA\BrStunden\Controller\RoleSettingsController;
     use OCP\AppFramework\Http\Attribute\NoAdminRequired;
     use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 
@@ -45,6 +46,18 @@ namespace {
     }
     if ($settingsUpdate->getAttributes(NoCSRFRequired::class) !== []) {
         throw new \RuntimeException('Capability assignment writes must remain CSRF protected.');
+    }
+
+    $roleUpdate = new \ReflectionMethod(RoleSettingsController::class, 'update');
+    if ($roleUpdate->getAttributes(NoAdminRequired::class) !== []) {
+        throw new \RuntimeException('The app-local BR role group configuration must remain in the native Nextcloud admin boundary.');
+    }
+    if ($roleUpdate->getAttributes(NoCSRFRequired::class) !== []) {
+        throw new \RuntimeException('Role group writes must remain CSRF protected.');
+    }
+    $roleParameters = array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $roleUpdate->getParameters());
+    if (!in_array('groups', $roleParameters, true)) {
+        throw new \RuntimeException('RoleSettingsController::update must accept the groups payload.');
     }
 
     $documentController = OCA\BrStunden\Controller\DocumentSettingsController::class;

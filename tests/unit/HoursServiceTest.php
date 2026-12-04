@@ -52,7 +52,12 @@ $entries = new class extends HourEntryStore {
             new HourEntry(1, 'simon', 2026, 1, 0, 0, 'Null ist gueltig', 'simon', '2026-01-31', '2026-01-31'),
             new HourEntry(2, 'simon', 2026, 3, 120, 30, 'Sitzung', 'simon', '2026-03-31', '2026-03-31'),
             new HourEntry(3, 'alex', 2026, 2, 60, 0, '', 'alex', '2026-02-28', '2026-02-28'),
+            new HourEntry(4, 'alex', 2024, 5, 60, 0, '', 'alex', '2024-05-31', '2024-05-31'),
         ];
+    }
+
+    public function distinctYears(): array {
+        return array_values(array_unique(array_map(static fn(HourEntry $entry): int => $entry->year, $this->entries)));
     }
 
     public function forUsersInYear(array $userIds, int $year): array {
@@ -89,6 +94,7 @@ $authorization = new class extends AuthorizationService {
 $service = new HoursService($members, $entries, $calendar, $authorization);
 
 assertSameValue('BR Custom', $service->state()['groupName'], 'The state must expose the canonical configured BR member group.');
+assertSameValue([2026, 2025, 2024], $service->state()['years'], 'The state must expose the selectable years from the earliest entry year to the current year.');
 
 $missing = $service->missingMonthsForUser('simon', 2026, 3);
 assertSameValue([2], array_column($missing, 'month'), 'Zero-hour entries should count as filled months.');

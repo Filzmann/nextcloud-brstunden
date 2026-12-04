@@ -96,8 +96,9 @@ Wichtige Pruefungen:
   app-lokalen Vollzugriffsschalter. Die Fachberechtigungen werden unabhängig
   von anderen Apps gespeichert: Die sechs Rechte werden den semantischen
   Rollen Mitglied, Vorsitz und Stellvertretung zugeordnet, und die Rollen
-  lösen sich app-lokal aus den konfigurierten Nextcloud-Gruppen serverseitig
-  auf. Eigene Stunden und Abrechnungen bleiben selbstbezogen; fremde
+  lösen sich serverseitig aus den app-lokal konfigurierten Nextcloud-Gruppen
+  auf (Fallback ohne lokale Konfiguration: BR-Identitätsgruppen aus
+  `flz_organization` V1). Eigene Stunden und Abrechnungen bleiben selbstbezogen; fremde
   Abrechnung, Reminder-Vorschau und die standardmäßig inaktive Fremdkorrektur
   verwenden jeweils eigene Rechte. PermissionProvider und Negativtests sichern
   diese begründete Nichtanwendbarkeit. Sobald ein nativer Adminpfad

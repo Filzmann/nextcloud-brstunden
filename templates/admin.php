@@ -29,6 +29,7 @@ $editedDocument = $draftDocument ?? $approvedDocument;
 $allowedPlaceholders = is_array($documentState['allowedPlaceholders'] ?? null) ? $documentState['allowedPlaceholders'] : [];
 $formState = is_array($documentState['form'] ?? null) ? $documentState['form'] : [];
 $formAnchors = is_array($formState['anchors'] ?? null) ? $formState['anchors'] : [];
+$configuredGroups = is_array($_['configuredGroups'] ?? null) ? $_['configuredGroups'] : [];
 $formMode = ($formState['mode'] ?? 'builtin') === 'custom-pdf' ? 'custom-pdf' : 'builtin';
 $anchorFields = is_array($formState['fields'] ?? null) && $formState['fields'] !== [] ? $formState['fields'] : ['member_name', 'member_address', 'month_label', 'issue_date', 'br_hours', 'fobi_hours', 'total_hours'];
 $anchorRequired = is_array($formState['required'] ?? null) ? $formState['required'] : [];
@@ -51,12 +52,33 @@ $anchorDefaults = [
     'total_hours' => ['align' => 'right', 'size' => 12],
 ];
 ?>
+<section id="brstunden-role-admin" class="section brs-admin" aria-labelledby="brstunden-role-heading">
+    <h2 id="brstunden-role-heading"><?php p($l->t('BR-Stunden: BR-Rollen-Gruppen')); ?></h2>
+    <p><?php p($l->t('Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; BR-Stunden legt keine Gruppen an und ändert keine Mitgliedschaften.')); ?></p>
+    <?php if (($source['status'] ?? '') === 'VALID' && ($source['source'] ?? '') === 'flz_organization'): ?>
+        <p role="status"><?php p($l->t('Die BR-Rollen-Gruppen werden aktuell aus der Organisationsdefinition (flz_organization V1) übernommen. Speichern Sie dieses Formular, um die Gruppen app-lokal zu hinterlegen und die Übernahme zu überschreiben.')); ?></p>
+    <?php endif; ?>
+    <?php if (($source['status'] ?? '') !== 'VALID'): ?>
+        <p role="alert"><?php p((string)($source['warning'] ?? 'Die BR-Rollen-Gruppen sind nicht konfiguriert.')); ?> <?php p($l->t('Bis zur Behebung bleiben Fachzugriffe gesperrt.')); ?></p>
+    <?php endif; ?>
+    <form id="brstunden-role-settings">
+        <label for="brstunden-role-member"><?php p($roles['member']); ?>
+            <input id="brstunden-role-member" name="role_member" type="text" maxlength="64" required value="<?php p((string)($configuredGroups['member'] ?? '')); ?>">
+        </label>
+        <label for="brstunden-role-chair"><?php p($roles['chair']); ?>
+            <input id="brstunden-role-chair" name="role_chair" type="text" maxlength="64" required value="<?php p((string)($configuredGroups['chair'] ?? '')); ?>">
+        </label>
+        <label for="brstunden-role-deputy"><?php p($roles['deputy']); ?>
+            <input id="brstunden-role-deputy" name="role_deputy" type="text" maxlength="64" required value="<?php p((string)($configuredGroups['deputy'] ?? '')); ?>">
+        </label>
+        <button type="submit" class="primary"><?php p($l->t('Rollen-Gruppen speichern')); ?></button>
+        <p id="brstunden-role-status" role="status" aria-live="polite"></p>
+    </form>
+</section>
+
 <section id="brstunden-admin" class="section brs-admin" aria-labelledby="brstunden-admin-heading">
     <h2 id="brstunden-admin-heading"><?php p($l->t('BR-Stunden: Berechtigungen')); ?></h2>
-    <p><?php p($l->t('Ordne die sechs Fachberechtigungen ausschließlich den kanonischen BR-Rollen zu. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die aktuellen Gruppen-IDs stammen zur Laufzeit aus dem BR-Rollenvertrag der Berechtigungsmatrix (flz_permission_matrix V1) und werden hier nicht als Freitext gespeichert.')); ?></p>
-    <?php if (($source['status'] ?? '') !== 'VALID'): ?>
-        <p role="alert"><?php p((string)($source['warning'] ?? 'Der BR-Rollenvertrag ist nicht verfügbar.')); ?> <?php p($l->t('Bis zur Behebung bleiben Fachzugriffe gesperrt.')); ?></p>
-    <?php endif; ?>
+    <p><?php p($l->t('Ordne die sechs Fachberechtigungen ausschließlich den kanonischen BR-Rollen zu. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die Gruppen-IDs der Rollen werden app-lokal in dieser App gespeichert (siehe BR-Rollen-Gruppen oben).')); ?></p>
     <form id="brstunden-capability-settings">
         <div class="brs-table-wrap">
             <table class="brs-matrix">

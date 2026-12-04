@@ -79,4 +79,30 @@ foreach (["documentSettings#uploadForm", "documentSettings#formPreview", "docume
     }
 }
 
+// Unabhängige Berechtigungen: Die drei BR-Rollen-Gruppen werden app-lokal im
+// Adminbereich konfiguriert (keine Abhängigkeit von flz_permission_matrix).
+foreach (['brstunden-role-settings', 'brstunden-role-status'] as $id) {
+    if (!str_contains($template, 'id="' . $id . '"')) {
+        throw new RuntimeException('Role group administration is missing accessible control ' . $id);
+    }
+}
+foreach (['member', 'chair', 'deputy'] as $role) {
+    if (!str_contains($template, 'name="role_' . $role . '"')) {
+        throw new RuntimeException('Role group administration is missing input for role ' . $role);
+    }
+}
+if (!str_contains($routes, 'roleSettings#update')) {
+    throw new RuntimeException('The role group administration route is missing.');
+}
+if (!str_contains($script, '/api/role-settings')) {
+    throw new RuntimeException('The admin script must persist role groups via the CSRF-protected role-settings endpoint.');
+}
+$roleController = (string)file_get_contents($root . '/lib/Controller/RoleSettingsController.php');
+if (str_contains($roleController, 'NoAdminRequired') || str_contains($roleController, 'NoCSRFRequired')) {
+    throw new RuntimeException('Role group configuration must remain in the native admin and CSRF protection boundary.');
+}
+if (str_contains($info, '<app>')) {
+    throw new RuntimeException('info.xml must not declare hard app dependencies for store-ready standalone installation.');
+}
+
 echo "AdminSettingsSmokeTest: OK\n";

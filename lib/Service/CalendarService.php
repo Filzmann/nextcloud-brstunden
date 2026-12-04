@@ -7,6 +7,9 @@ namespace OCA\BrStunden\Service;
 use DateTimeImmutable;
 
 class CalendarService {
+    public const MIN_YEAR = 2000;
+    public const MAX_YEAR = 2100;
+
     private const MONTHS = [
         1 => 'Januar',
         2 => 'Februar',
@@ -84,9 +87,30 @@ class CalendarService {
     }
 
     public function assertValidYear(int $year): void {
-        if ($year < 2000 || $year > 2100) {
+        if ($year < self::MIN_YEAR || $year > self::MAX_YEAR) {
             throw new \InvalidArgumentException('Bitte ein gueltiges Jahr waehlen.');
         }
+    }
+
+    /**
+     * Wählbare Jahre für die Jahresnavigation: das laufende Jahr plus alle
+     * Jahre vom frühesten Eintragsjahr bis zum spätesten Eintragsjahr,
+     * absteigend. Jahre außerhalb des gültigen Bereichs werden ignoriert.
+     *
+     * @param array<int|string> $entryYears
+     * @return list<int>
+     */
+    public function selectableYears(array $entryYears): array {
+        $years = [$this->currentYear()];
+        foreach ($entryYears as $year) {
+            $year = (int)$year;
+            if ($year < self::MIN_YEAR || $year > self::MAX_YEAR) {
+                continue;
+            }
+            $years[] = $year;
+        }
+
+        return range(max($years), min($years));
     }
 
     public function assertValidMonth(int $month): void {
