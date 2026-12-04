@@ -5,6 +5,19 @@ und Freigabegates. Der aktuelle Funktionsumfang steht in `README.md`,
 erledigte Änderungen in `CHANGELOG.md` und geltende Architektur in
 `docs/architecture.md`.
 
+## Store-Readiness
+
+### BRS-STORE – Store-Kandidat und Delivery für brstunden
+
+Wie `brsprechstundenbuch` (Store-Release 0.1.0 am 04.12.2026) soll auch
+`brstunden` in den Nextcloud App Store. Maschinenprüfbare Gates siehe
+`docs/store-readiness.md`: Metadaten ohne App-Abhängigkeiten, unabhängige
+app-lokale Berechtigungen, Handbuch V1, L10N, Lizenz, lokale Tests und das
+`scripts/build-app-store-candidate.sh`-Gate. Verbleibende Schritte
+(Zertifikats-PR, App-Registrierung, signiertes Release, Store-Upload) sind
+menschlich freizugebende Delivery-Ereignisse und brauchen einen sauberen
+Commit des erreichten Stands.
+
 ## Nextcloud-Kompatibilitätsgate
 
 ### BRS-NC-COMPAT – RC-Kompatibilität und Zukunftsobergrenze nachweisen

@@ -25,6 +25,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const roleForm = document.getElementById('brstunden-role-settings');
+    const roleStatus = document.getElementById('brstunden-role-status');
+    if (roleForm) {
+        roleForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const groups = {};
+            for (const role of ['member', 'chair', 'deputy']) {
+                groups[role] = String(roleForm.elements['role_' + role]?.value || '').trim();
+            }
+            if (roleStatus) roleStatus.textContent = 'BR-Rollen-Gruppen werden gespeichert …';
+            try {
+                const response = await fetch(OC.generateUrl('/apps/brstunden/api/role-settings'), {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
+                    body: JSON.stringify({groups}),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Die BR-Rollen-Gruppen konnten nicht gespeichert werden.');
+                if (roleStatus) roleStatus.textContent = 'Die BR-Rollen-Gruppen wurden gespeichert.';
+            } catch (error) {
+                if (roleStatus) roleStatus.textContent = error instanceof Error ? error.message : 'Die BR-Rollen-Gruppen konnten nicht gespeichert werden.';
+            }
+        });
+    }
+
     const documentForm = document.getElementById('brstunden-document-settings');
     const documentStatus = document.getElementById('brstunden-document-status');
     const previewButton = document.getElementById('brstunden-document-preview');
@@ -69,14 +94,24 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     previewButton?.addEventListener('click', updatePreview);
+    const root = typeof window !== 'undefined' ? window : globalThis;
+    const formPayload = () => {
+        const instance = root.OCA?.BrStunden?.AdminForm?.instance;
+        return instance && typeof instance.payload === 'function' ? instance.payload() : undefined;
+    };
+    const publishState = (state) => {
+        document.dispatchEvent(new CustomEvent('brstunden-document-state', {detail: state}));
+    };
     documentForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (documentStatus) documentStatus.textContent = 'Entwurf wird gespeichert …';
         try {
-            await request('/apps/brstunden/api/document-settings', 'PUT', {document: documentValues()});
+            const payload = formPayload();
+            const result = await request('/apps/brstunden/api/document-settings', 'PUT', payload ? {document: documentValues(), form: payload} : {document: documentValues()});
             if (documentStatus) documentStatus.textContent = 'Der validierte Entwurf wurde gespeichert und ist noch nicht freigegeben.';
             if (approveButton) approveButton.disabled = false;
             updatePreview();
+            publishState(result.state);
         } catch (error) {
             if (documentStatus) documentStatus.textContent = error instanceof Error ? error.message : 'Der Entwurf konnte nicht gespeichert werden.';
         }
@@ -88,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const version = result.state?.approved?.version;
             if (documentStatus) documentStatus.textContent = `Vorlage v${version || ''} wurde freigegeben.`;
             approveButton.disabled = true;
+            publishState(result.state);
         } catch (error) {
             if (documentStatus) documentStatus.textContent = error instanceof Error ? error.message : 'Der Entwurf konnte nicht freigegeben werden.';
         }

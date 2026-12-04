@@ -12,6 +12,7 @@
     const state = {
         currentUser: null,
         months: [],
+        years: [],
         year: new Date().getFullYear(),
         currentYear: new Date().getFullYear(),
         currentMonth: new Date().getMonth() + 1,
@@ -40,7 +41,7 @@
             state.permissions = data.permissions || {};
             const reminders = byId('brs-reminders');
             if (reminders) reminders.hidden = !state.permissions['hours.reminders.read'];
-            byId('brs-year').value = state.year;
+            renderYearOptions(data.years);
             renderMonthOptions(data.defaultMonth);
             bindEvents();
             await loadYear();
@@ -50,8 +51,7 @@
     }
 
     function bindEvents() {
-        byId('brs-load-year').addEventListener('click', loadYear);
-        byId('brs-year').addEventListener('input', () => renderMonthOptions());
+        byId('brs-year').addEventListener('change', loadYear);
         byId('brs-entry-form').addEventListener('submit', saveEntry);
         byId('brs-delete-entry').addEventListener('click', deleteEntry);
         byId('brs-download-payroll').addEventListener('click', downloadPayrollPdf);
@@ -61,6 +61,23 @@
 
     function selectedYear() {
         return Number(byId('brs-year').value || state.year);
+    }
+
+    function renderYearOptions(years) {
+        const select = byId('brs-year');
+        const list = (Array.isArray(years) && years.length ? years : [state.currentYear])
+            .map(Number)
+            .filter((year) => Number.isInteger(year));
+        state.years = [...new Set(list)].sort((a, b) => b - a);
+        if (!state.years.includes(state.year)) {
+            state.year = state.years[0];
+        }
+        select.innerHTML = state.years.map((year) => {
+            const selected = year === state.year ? ' selected' : '';
+
+            return `<${'option value'}="${year}"${selected}>${year}</option>`;
+        }).join('');
+        select.value = state.year;
     }
 
     function canEditMonth(year, month) {

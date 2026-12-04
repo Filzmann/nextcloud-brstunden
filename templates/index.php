@@ -6,13 +6,11 @@ script('brstunden', 'models/hour-entry');
 script('brstunden', 'shared/repository');
 script('brstunden', 'repositories/hour-repository');
 script('brstunden', 'shared/ui');
-script('orgsuite', 'suite-navigation');
 script('brstunden', 'modules/format');
 script('brstunden', 'modules/overview');
 script('brstunden', 'modules/persistent-horizontal-scroll');
 script('brstunden', 'main');
 style('brstunden', 'style');
-style('orgsuite', 'suite-navigation');
 ?>
 
 <div id="brstunden-app">
@@ -22,9 +20,8 @@ style('orgsuite', 'suite-navigation');
         <div class="brs-controls">
             <label>
                 <?php p($l->t('Jahr')); ?>
-                <input id="brs-year" type="number" min="2000" max="2100" step="1">
+                <select id="brs-year"></select>
             </label>
-            <button type="button" id="brs-load-year">Aktualisieren</button>
         </div>
     </header>
 

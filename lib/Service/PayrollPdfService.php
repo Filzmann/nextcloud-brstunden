@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace OCA\BrStunden\Service;
 
 use OCA\BrStunden\Model\HourEntry;
+use OCA\BrStunden\Pdf\PdfOverlayRenderer;
+use OCA\BrStunden\Pdf\PdfTextOps;
+use OCA\BrStunden\Store\FormTemplateStorage;
 use OCA\BrStunden\Store\HourEntryStore;
 use OCP\IL10N;
 
@@ -17,7 +20,9 @@ class PayrollPdfService {
         private CalendarService $calendar,
         private AuthorizationService $authorization,
         private ?DocumentTemplateSettingsService $templateSettings = null,
-        private ?IL10N $l10n = null) {
+        private ?IL10N $l10n = null,
+        private ?FormTemplateStorage $formStorage = null,
+        private ?PdfOverlayRenderer $overlayRenderer = null) {
     }
 
     /** Lokalisierung fachlicher Texte; im Test ohne IL10N identity. */
@@ -67,13 +72,50 @@ class PayrollPdfService {
         $member = $this->member($uid);
         $filename = sprintf('br-stunden-abrechnung-%s-%04d-%02d.pdf', $uid, $year, $month);
 
+        $content = ($template['formMode'] ?? DocumentTemplateSettingsService::FORM_MODE_BUILTIN) === DocumentTemplateSettingsService::FORM_MODE_CUSTOM
+            ? $this->renderCustomFormPdf($member, $entry, $template)
+            : $this->renderPdf($member, $entry, $template);
+
         return [
             'filename' => $filename,
-            'content' => $this->renderPdf($member, $entry, $template),
+            'content' => $content,
             'contentType' => 'application/pdf',
             'templateVersion' => $template['version'],
             'outputLocale' => $template['outputLocale'],
         ];
+    }
+
+    /**
+     * Überlagert die Abrechnungswerte auf das hochgeladene PDF-Formular des Mitglieds.
+     *
+     * @param array<string,mixed> $member @param array<string,mixed> $template
+     */
+    private function renderCustomFormPdf(array $member, HourEntry $entry, array $template): string {
+        $file = $template['formFile'] ?? null;
+        if ($this->formStorage === null || $this->overlayRenderer === null
+            || !is_string($file) || !$this->formStorage->exists($file)) {
+            throw new \DomainException('Die freigegebene PDF-Formularvorlage ist nicht verfügbar.');
+        }
+        $anchors = [];
+        foreach (($template['anchors'] ?? []) as $field => $anchor) {
+            if (is_string($field) && is_array($anchor)) {
+                $anchors[] = $anchor + ['field' => $field];
+            }
+        }
+        $monthLabel = $this->calendar->monthLabel($entry->month) . ' ' . $entry->year;
+        $today = $this->calendar->today()->format('d.m.Y');
+        $issuePlace = trim((string)($template['issuePlace'] ?? ''));
+        $values = [
+            'member_name' => (string)($member['displayName'] ?: $member['uid']),
+            'member_address' => $this->members->addressForUser((string)$member['uid']),
+            'month_label' => $monthLabel,
+            'issue_date' => ($issuePlace !== '' ? $issuePlace . ', ' : '') . $today,
+            'br_hours' => $this->formatHours($entry->minutes),
+            'fobi_hours' => $this->formatHours($entry->fobiMinutes),
+            'total_hours' => $this->formatHours($entry->minutes + $entry->fobiMinutes),
+        ];
+
+        return $this->overlayRenderer->render($this->formStorage->read($file), $anchors, $values);
     }
 
     private function member(string $uid): array {
@@ -241,9 +283,7 @@ class PayrollPdfService {
     }
 
     private function textWidth(string $text, int $size, bool $bold): float {
-        $factor = $bold ? 0.55 : 0.5;
-
-        return strlen($this->encodeText($text)) * $size * $factor;
+        return PdfTextOps::textWidth($text, $size, $bold);
     }
 
     private function line(float $x1, float $y1, float $x2, float $y2): string {
@@ -344,20 +384,14 @@ class PayrollPdfService {
     }
 
     private function escape(string $text): string {
-        return str_replace(
-            ['\\', '(', ')', "\r", "\n"],
-            ['\\\\', '\\(', '\\)', ' ', ' '],
-            $this->encodeText($text)
-        );
+        return PdfTextOps::escape($text);
     }
 
     private function encodeText(string $text): string {
-        $encoded = @iconv('UTF-8', 'Windows-1252//TRANSLIT', $text);
-
-        return $encoded === false ? $text : $encoded;
+        return PdfTextOps::encodeText($text);
     }
 
     private function number(float $value): string {
-        return number_format($value, 2, '.', '');
+        return PdfTextOps::number($value);
     }
 }

@@ -9,6 +9,7 @@ runJavaScriptSuite({
     testFiles: [
         'tests/js/category-a-browser-consumer-smoke.mjs',
         'tests/js/admin-settings-smoke.js',
+        'tests/js/admin-form-smoke.js',
         'tests/js/model-smoke.js',
         'tests/js/hour-repository-smoke.js',
         'tests/js/main-workflow-smoke.js',

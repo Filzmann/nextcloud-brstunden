@@ -3,8 +3,12 @@
 ## Verantwortung
 
 BRStunden verwaltet monatliche BR-Stunden, Jahresübersichten, fehlende Monate,
-Erinnerungen und Abrechnungsdokumente. LocalBase liefert ausschließlich den
-gemeinsamen BR-Gruppenvertrag; OrgSuite stellt die Navigation bereit.
+Erinnerungen und Abrechnungsdokumente. Die App ist store-fähig und
+eigenständig installierbar: Es gibt keine harten App-Abhängigkeiten.
+`flz_permission_matrix` (read-only Projektion der Fachrechte),
+`flz_data_protection` (Auskunft/Processing-Katalog) und `orgsuite`
+(Suite-Menü) sind optionale Kategorie-B-Integrationen über öffentliche
+Event-/Capability-Verträge; ihr Fehlen ist ein gültiger Standalone-Zustand.
 Der Betriebsrat ist fachlicher Owner; `Datenschutzbeauftragte` verantwortet
 Retention-Policies und zweckgebundene Sperren.
 
@@ -82,6 +86,48 @@ Vorlagenversion und Ausgabelocale im Dokument; es entsteht kein
 personenbezogenes Ausstellungsregister. Frühere freigegebene
 Konfigurationsversionen bleiben für deterministische Reproduktion erhalten.
 
+### Formularmodi
+
+Jede Dokumentversion hat einen `formMode`:
+
+- `builtin` (Standard): Das integrierte Formular wird vom eigenen Renderer mit
+  festem Layout erzeugt. Die gebündelte Erstversion ist organisationsneutral
+  (Textkopf, Platzhalter-Stammdaten); ein bereits gespeicherter
+  organisationsspezifischer Stand (z. B. mit Bildkopf `legacy-image` in
+  Version 1) bleibt gültig und unverändert.
+- `custom-pdf`: Die Administration lädt ein eigenes PDF-Formular hoch. Es wird
+  content-addressiert (`<sha256>.pdf`) in der BRStunden-AppData unter
+  `form-templates/` abgelegt; der AppConfig-Zustand referenziert nur den Hash.
+  Nicht mehr referenzierte Dateien werden beim Persistieren entfernt.
+
+Beim `custom-pdf`-Modus markiert die Administration pro Anker-Feld
+(`member_name`, `member_address`, `month_label`, `issue_date`, `br_hours`,
+`fobi_hours`, `total_hours`) eine Eintragsstelle (Seite, x, y in PDF-Punkten,
+Schriftgröße, Ausrichtung links/rechts/zentriert). Pflichtfelder sind Name,
+Monat und die drei Stundensummen. Die Markierungen liegen ausschließlich in der
+versionierten Dokumentkonfiguration; sie enthalten keine Dateiinhalte.
+
+Das Rendering überlagert die Werte per inkrementellem PDF-Update
+(`lib/Pdf/`): Der Parser liest klassische xref-Tabellen, xref-Streams,
+Objektströme und FlateDecode, lehnt verschlüsselte und gedrehte Dokumente ab
+und hängt neue Objekte plus eine neue xref-Sektion an, ohne die
+Original-Bytes zu verändern. Seiten-`/Contents` und `/Resources` werden als
+neue Objektversionen mit zusätzlichen eigenen Schriften (`BrF*`) ergänzt.
+
+Upload, Vorschau und Zustand bleiben auf den nativen Nextcloud-Adminbereich
+begrenzt (keine `NoAdminRequired`-Attribute; Schreibzugriffe CSRF-geschützt).
+Die Vorschau wird mit `nosniff` und `Content-Security-Policy: sandbox`
+ausgeliefert und im Adminbereich per lokal gebündeltem PDF.js
+(`js/vendor/pdfjs`, gepinnt und im CycloneDX-Inventar
+`resources/third-party-components.cdx.json` erfasst) gerendert. Die zentrale
+Quelle ist das Kategorie-A-Paket `flz_shared/packages/pdfjs` (ADR 0001); die
+app-lokale Kopie wird reproduzierbar daraus gebaut
+(`php scripts/build-app-bundle.php --component=pdfjs` in `flz_shared`), und
+der Parent-Scanner erzwingt pro PURL identische Baumhashes über alle Apps. Die
+Markierungs-Koordinaten werden clientseitig per `convertToPdfPoint` aus den
+Klicks berechnet und serverseitig gegen die geparsten Seitengrenzen validiert.
+
+
 Ein Processing `temporary_admin_full_access` wäre im heutigen Scope falsch:
 BR-Stunden besitzt keinen nativen Admin-Bypass und keine app-lokale
 Vollzugriffsfreigabe. Diese Nichtanwendbarkeit wird bei jeder Änderung der
@@ -89,10 +135,29 @@ Rechte- oder Administrationsgrenze neu bewertet.
 
 ## Rechte
 
-LocalBase ist ausschließlich die kanonische Quelle für die semantischen
-Rollen `member`, `chair` und `deputy`. BRStunden speichert davon getrennt je
-Fachberechtigung die zugeordneten Rollen; beliebige Gruppen-IDs und
-Freitexteingaben sind unzulässig. Der Standard ist:
+Die semantischen Rollen `member`, `chair` und `deputy` sind app-lokal und
+unabhängig: Die Administration ordnet jeder Rolle im nativen Adminbereich
+eine vorhandene Nextcloud-Gruppe zu (`br_role_groups` in der eigenen
+AppConfig). BRStunden speichert davon getrennt je Fachberechtigung die
+zugeordneten Rollen; beliebige Gruppen-IDs außerhalb dieser Zuordnung und
+Freitexteingaben sind unzulässig.
+
+Auflösung Rolle → Gruppe (in dieser Reihenfolge):
+
+1. **App-lokale Konfiguration** (kanonisch): alle drei Rollen auf vorhandene,
+   paarweise verschiedene Gruppen gelegt → Quelle `app-local`. Eine
+   vorhandene, aber ungültige lokale Konfiguration sperrt fail-closed ohne
+   Fallback.
+2. **Org-Fallback**: nur wenn lokal nichts konfiguriert ist, werden die
+   BR-Identitätsgruppen (`works_council_member/chair/deputy`) aus der
+   Organisationsdefinition `flz_organization` (öffentlicher V1-Vertrag,
+   lazy und fail-closed über `FlzOrganizationBrRoleFallback`) übernommen →
+   Quelle `flz_organization`. So werden bereits im System (org bzw. Suite)
+   hinterlegte Gruppen mitbenutzt, ohne sie doppelt zu pflegen.
+3. Sonst **NOT_CONFIGURED**: Der Fachzugriff bleibt gesperrt; die App ist
+   allein lauffähig und benötigt dafür nur die lokale Admin-Konfiguration.
+
+Der Standard ist:
 
 - Jahresübersicht lesen, eigene Stunden verwalten und eigene Abrechnung
   exportieren: alle BR-Mitglieder;
@@ -103,7 +168,11 @@ Freitexteingaben sind unzulässig. Der Standard ist:
 Eigenrechte werden zusätzlich durch den Self-Scope begrenzt. Fremdzugriffe
 prüfen Zielmitgliedschaft und konkretes Fachrecht vor jedem Datenzugriff oder
 jeder Änderung. Die App besitzt keinen nativen Admin-Bypass; die Verwaltung
-der Rollen-Rechte-Zuordnung im Nextcloud-Adminbereich erteilt dem technischen
-Admin selbst kein Fachrecht. Navigation und UI-Sichtbarkeit erteilen keine
-Rechte. Ein fehlender, ungültiger oder inkompatibler LocalBase-Vertrag sperrt
-Fachzugriffe und macht die Permission-Provider-Ausgabe sichtbar unvollständig.
+der Rollen-Gruppen und der Rollen-Rechte-Zuordnung im Nextcloud-Adminbereich
+erteilt dem technischen Admin selbst kein Fachrecht. Navigation und
+UI-Sichtbarkeit erteilen keine Rechte. Ist weder eine gültige app-lokale
+Rollenkonfiguration noch ein gültiger org-Fallback vorhanden, sperrt die App
+Fachzugriffe fail-closed und macht die Permission-Provider-Ausgabe sichtbar
+unvollständig (`complete: false` mit Warnung). Unabhängig von der
+Rollenquelle bleibt die Berechtigungsauflösung serverseitig in BRStunden;
+die App ist ohne `flz_organization` voll funktionsfähig (Standalone).

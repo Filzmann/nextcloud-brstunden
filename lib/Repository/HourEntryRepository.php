@@ -33,6 +33,16 @@ class HourEntryRepository {
         return $qb->executeQuery()->fetchAll();
     }
 
+    /** @return list<int> alle Eintragsjahre, absteigend */
+    public function distinctYears(): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->selectDistinct('entry_year')
+            ->from(self::TABLE)
+            ->orderBy('entry_year', 'DESC');
+
+        return array_map('intval', array_column($qb->executeQuery()->fetchAll(), 'entry_year'));
+    }
+
     public function findForUserMonth(string $userId, int $year, int $month): ?array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')

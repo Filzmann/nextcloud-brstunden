@@ -29,6 +29,10 @@ assertSameValue(false, $calendar->isFutureMonth(2026, 7), 'Current month should 
 assertSameValue(true, $calendar->isFutureMonth(2026, 8), 'Future month should not be editable.');
 assertSameValue(true, $calendar->isLastDayOfMonth(new DateTimeImmutable('2026-02-28')), 'February 28 2026 should be month end.');
 assertSameValue(false, $calendar->isLastDayOfMonth(new DateTimeImmutable('2026-02-27')), 'February 27 2026 should not be month end.');
+assertSameValue([2026], $calendar->selectableYears([]), 'Without entries only the current year should be selectable.');
+assertSameValue([2026, 2025, 2024], $calendar->selectableYears([2026, 2024]), 'Years between the earliest entry year and the current year should be selectable.');
+assertSameValue([2027, 2026], $calendar->selectableYears([2027]), 'Entry years after the current year should remain selectable.');
+assertSameValue([2026, 2025], $calendar->selectableYears([2025, 1999]), 'Out-of-range entry years should be ignored.');
 
 assertSameValue(0, HourAmount::fromInput('0')->minutes(), 'Zero hours should be valid.');
 assertSameValue(75, HourAmount::fromInput('1,25')->minutes(), 'Comma decimals should be accepted.');

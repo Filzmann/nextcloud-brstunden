@@ -30,6 +30,7 @@ class HoursService {
             'defaultMonth' => $currentMonth,
             'currentYear' => $currentYear,
             'currentMonth' => $currentMonth,
+            'years' => $this->calendar->selectableYears($this->entries->distinctYears()),
             'groupName' => $this->members->memberGroupName(),
             'permissions' => $this->authorization->currentPermissions(),
         ];

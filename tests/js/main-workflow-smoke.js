@@ -18,7 +18,6 @@ class FakeCellButton extends FakeElement {
 const elements = createElementMap([
     'brs-notice',
     'brs-year',
-    'brs-load-year',
     'brs-entry-form',
     'brs-entry-month',
     'brs-entry-hours',
@@ -92,6 +91,7 @@ class FakeHourRepository {
             defaultMonth: 2,
             currentYear: 2026,
             currentMonth: 2,
+            years: [2026, 2025],
             permissions: {
                 'hours.entry.manage-own': true,
                 'hours.entry.manage-foreign': false,
@@ -166,11 +166,27 @@ require('../../js/main.js');
         ['yearOverview', 2026]
     ]);
     assert.strictEqual(elements.get('brs-year').value, 2026);
+    assert(elements.get('brs-year').innerHTML.includes('<option value="2026" selected>2026</option>'));
+    assert(elements.get('brs-year').innerHTML.includes('<option value="2025">2025</option>'));
     assert(elements.get('brs-entry-month').innerHTML.includes('value="1"'));
     assert(elements.get('brs-entry-month').innerHTML.includes('value="3" disabled'));
     assert(elements.get('brs-overview').innerHTML.includes('Rendered 2026'));
     assert.strictEqual(elements.get('brs-delete-entry').disabled, true);
     assert.strictEqual(elements.get('brs-download-payroll').disabled, true);
+
+    // Jahres-Auswahlfeld: Wechsel auf ein vergangenes Jahr lädt dessen Übersicht
+    // und schaltet alle Monate frei.
+    elements.get('brs-year').value = '2025';
+    await elements.get('brs-year').listeners.change();
+    assert.deepStrictEqual(repositoryCalls.at(-1), ['yearOverview', 2025]);
+    assert(elements.get('brs-overview').innerHTML.includes('Rendered 2025'));
+    assert(elements.get('brs-entry-month').innerHTML.includes('value="3"'));
+    assert(!elements.get('brs-entry-month').innerHTML.includes('value="3" disabled'));
+    elements.get('brs-year').value = '2026';
+    await elements.get('brs-year').listeners.change();
+    assert.deepStrictEqual(repositoryCalls.at(-1), ['yearOverview', 2026]);
+    assert(elements.get('brs-overview').innerHTML.includes('Rendered 2026'));
+    assert(elements.get('brs-entry-month').innerHTML.includes('value="3" disabled'));
 
     const entryButton = new FakeCellButton({
         year: '2026',

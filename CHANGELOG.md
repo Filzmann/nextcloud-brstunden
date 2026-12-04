@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+- Store-Readiness mit unabhängigen Berechtigungen: `appinfo/info.xml` deklariert
+  keine App-Abhängigkeiten mehr (`flz_permission_matrix`, `orgsuite` entfernt;
+  nur noch `php` 8.3 und Nextcloud 33–35) und trägt Store-Metadaten
+  (website/bugs/repository). Die BR-Rollen-Gruppen (Mitglied, Vorsitz,
+  Stellvertretung) werden app-lokal in der eigenen AppConfig konfiguriert und
+  serverseitig gegen vorhandene Nextcloud-Gruppen validiert; die Auflösung
+  erfolgt fail-closed. Ohne lokale Konfiguration werden vorhandene
+  BR-Identitätsgruppen der Organisationsdefinition (`flz_organization` V1,
+  öffentlicher Vertrag, lazy/fail-closed) als Fallback mitbenutzt — die App
+  bleibt aber auch ohne jede andere App voll funktionsfähig (Standalone).
+  Die Berechtigungsmatrix ist nur noch optionale read-only Projektion der
+  sechs Fachrechte (PermissionProvider), kein Laufzeitvertrag. Neuer
+  Adminbereich-Abschnitt „BR-Rollen-Gruppen“ inkl. CSRF-geschütztem
+  `PUT /api/role-settings` (nur native Admins) und Quellenanzeige
+  (app-lokal vs. flz_organization). Standalone-Navigation über
+  `StandaloneNavigationListener` (eigener Eintrag nur ohne aktives
+  OrgSuite-Menü); OrgSuite-Assets werden nicht mehr hart aus dem Template
+  geladen. Repair-Step meldet nur noch den Konfigurationszustand.
+- Jahresnavigation als echtes Auswahlfeld: Das Jahr wird nicht mehr als
+  Zahlenfeld mit „Aktualisieren“-Button, sondern als `<select>` geführt. Die
+  wählbaren Jahre kommen serverseitig aus `/api/state` (`years`): laufendes
+  Jahr plus lückenloser Bereich vom frühesten Eintragsjahr bis zum spätesten
+  Eintragsjahr, absteigend. Wechsel lädt die Jahresübersicht sofort.
+- Generisches Standardformular: Die gebündelte Vorlage ist organisationsneutral
+  (Textkopf, Platzhalter-Stammdaten); bestehende gespeicherte Vorlagen bleiben
+  unverändert gültig.
+- Eigenes PDF-Formular: Die Administration kann im App-Adminbereich ein PDF
+  hochladen (AppData, content-addressiert) und pro Feld die Eintragsstelle in
+  einer PDF.js-Vorschau markieren; die Abrechnung wird per inkrementellem
+  PDF-Update an den markierten Stellen überlagert. Upload/Vorschau sind auf den
+  nativen Adminbereich begrenzt und CSRF-geschützt. PDF.js 6.2.108 ist lokal
+  gebündelt und im CycloneDX-Inventar erfasst.
+
 - JavaScript-L10N-Collector erkennt app-eigene Übersetzungsschlüssel wieder; eine synthetische Positiv-/Fremd-App-Probe sichert das bestehende Gate ab.
 
 - min-version auf Nextcloud 33 angehoben: NC 29–32 sind offiziell EOL (25.11.2026); der RC-Kompatibilitätsgate zeigte auf NC 29 eine nicht vorhandene private API (`AppManager::getEnabledApps()`).

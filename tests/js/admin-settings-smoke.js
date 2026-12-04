@@ -31,6 +31,18 @@ const form = {
     },
 };
 const status = {textContent: ''};
+const roleStatus = {textContent: ''};
+let roleSubmit = null;
+const roleForm = {
+    elements: {
+        role_member: {value: 'BR-Mitglieder'},
+        role_chair: {value: ' BR-Vorsitz '},
+        role_deputy: {value: 'BR-Stellvertretung'},
+    },
+    addEventListener(type, listener) {
+        if (type === 'submit') roleSubmit = listener;
+    },
+};
 const documentStatus = {textContent: ''};
 const approveButton = {
     disabled: true,
@@ -64,13 +76,20 @@ const previewElements = new Map([
     ['brstunden-preview-footer', {textContent: ''}],
 ]);
 
+global.CustomEvent = class CustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init && init.detail; }
+};
+const dispatchedEvents = [];
 global.document = {
     addEventListener(type, listener) {
         if (type === 'DOMContentLoaded') domReady = listener;
     },
+    dispatchEvent(event) { dispatchedEvents.push(event); return true; },
     getElementById(id) {
         if (id === 'brstunden-capability-settings') return form;
         if (id === 'brstunden-capability-status') return status;
+        if (id === 'brstunden-role-settings') return roleForm;
+        if (id === 'brstunden-role-status') return roleStatus;
         if (id === 'brstunden-document-settings') return documentForm;
         if (id === 'brstunden-document-status') return documentStatus;
         if (id === 'brstunden-document-preview') return previewButton;
@@ -139,12 +158,41 @@ require('../../js/admin-settings.js');
     }});
     assert.strictEqual(approveButton.disabled, false);
 
+    // Mit installiertem AdminForm-Modul wird das Formular-Payload mitgesendet
+    globalThis.OCA = {BrStunden: {AdminForm: {instance: {payload: () => ({formMode: 'custom-pdf', formFile: 'form-templates/x.pdf', anchors: {br_hours: {page: 1, x: 1, y: 2, size: 12, align: 'right'}}})}}}};
+    response = {ok: true, payload: {ok: true, state: {draft: {version: 3, form: {mode: 'custom-pdf'}}}}};
+    await documentSubmit({preventDefault() {}});
+    const bodyWithForm = JSON.parse(requests[3].options.body);
+    assert.strictEqual(bodyWithForm.form.formMode, 'custom-pdf');
+    assert.deepStrictEqual(bodyWithForm.form.anchors.br_hours, {page: 1, x: 1, y: 2, size: 12, align: 'right'});
+    assert.ok(bodyWithForm.document.organizationName, 'Document payload must stay alongside the form payload');
+    delete globalThis.OCA;
+    const approveIndex = 4;
+
     response = {ok: true, payload: {ok: true, state: {approved: {version: 2}}}};
     await approveClick();
-    assert.strictEqual(requests[3].url, '/nextcloud/apps/brstunden/api/document-settings/approve');
-    assert.strictEqual(requests[3].options.method, 'POST');
+    assert.strictEqual(requests[approveIndex].url, '/nextcloud/apps/brstunden/api/document-settings/approve');
+    assert.strictEqual(requests[approveIndex].options.method, 'POST');
     assert.strictEqual(approveButton.disabled, true);
     assert.strictEqual(documentStatus.textContent, 'Vorlage v2 wurde freigegeben.');
+    assert.ok(dispatchedEvents.some((event) => event.type === 'brstunden-document-state' && event.detail && event.detail.approved), 'State changes must be published for the form module');
+
+    assert.strictEqual(typeof roleSubmit, 'function');
+    let rolePrevented = false;
+    await roleSubmit({preventDefault() { rolePrevented = true; }});
+    assert.strictEqual(rolePrevented, true);
+    const roleRequest = requests[5];
+    assert.strictEqual(roleRequest.url, '/nextcloud/apps/brstunden/api/role-settings');
+    assert.strictEqual(roleRequest.options.method, 'PUT');
+    assert.strictEqual(roleRequest.options.headers.requesttoken, 'csrf-token');
+    assert.deepStrictEqual(JSON.parse(roleRequest.options.body), {
+        groups: {member: 'BR-Mitglieder', chair: 'BR-Vorsitz', deputy: 'BR-Stellvertretung'},
+    });
+    assert.strictEqual(roleStatus.textContent, 'Die BR-Rollen-Gruppen wurden gespeichert.');
+
+    response = {ok: false, payload: {message: 'Bitte für jede BR-Rolle eine vorhandene Nextcloud-Gruppe auswählen.'}};
+    await roleSubmit({preventDefault() {}});
+    assert.strictEqual(roleStatus.textContent, 'Bitte für jede BR-Rolle eine vorhandene Nextcloud-Gruppe auswählen.');
 
     console.log('BRStunden admin settings smoke test passed.');
 })().catch((error) => {

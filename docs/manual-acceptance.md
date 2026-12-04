@@ -32,14 +32,14 @@ Begründung verpflichtend.
 
 | ID | Was wird geprüft? | Auszuführende Schritte | Erwartetes Ergebnis | Ergebnis | Warum/Beleg/Abweichung |
 |---|---|---|---|---|---|
-| A1 | Zugriff als BR-Mitglied | Mit einem neutralen Mitglied der im LocalBase-Vertrag konfigurierten BR-Mitgliedergruppe BRStunden öffnen. | Erfassung und Jahresübersicht werden geladen. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
+| A1 | Zugriff als BR-Mitglied | Mit einem neutralen Mitglied der app-lokal konfigurierten BR-Mitgliedergruppe BRStunden öffnen. | Erfassung und Jahresübersicht werden geladen. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | A2 | Zugriff ohne Mitgliedschaft | Mit einem angemeldeten Konto ohne BR-Mitgliedschaft App und direkten API-Aufruf versuchen. | Der Zugriff wird serverseitig verweigert; die Menüsichtbarkeit erteilt kein Recht. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | A3 | BR-Suite-Navigation | BRStunden über den gemeinsamen BR-Einstieg öffnen und zwischen aktivierten BR-Apps wechseln. | BRStunden ist korrekt markiert und ohne eigenen doppelten Haupteinstieg erreichbar. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
-| A4 | Jahreswechsel | Zwei unterschiedliche Testjahre öffnen, darunter eines ohne Einträge. | Monate und Einträge gehören eindeutig zum gewählten Jahr; ein leeres Jahr wird verständlich dargestellt. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
+| A4 | Jahreswechsel | Über das Jahres-Auswahlfeld zwei unterschiedliche Testjahre wählen, darunter eines ohne Einträge. | Monate und Einträge gehören eindeutig zum gewählten Jahr; ein leeres Jahr wird verständlich dargestellt. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | A5 | Übersicht und Notizhinweis | Mehrere Mitglieder mit unterschiedlichen Einträgen anzeigen und einen Eintrag mit Notiz prüfen. | Mitglieder stehen in Zeilen, Monate in Spalten; vorhandene Notizen werden zugänglich, aber nicht unnötig offenbart, gekennzeichnet. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | A6 | Tastatur, Fokus und Scrollen | Jahr, Formular, Übersicht, Erinnerungsbereich und PDF-Aktion nur mit Tastatur bedienen; kleines Fenster verwenden. | Alle Aktionen sind erreichbar, Fokus ist sichtbar und breite Tabellen bleiben innerhalb der App scrollbar. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
-| A7 | BR-Rollenhierarchie | Je ein synthetisches Konto ausschließlich der Vorsitz- beziehungsweise Stellvertretungsgruppe zuordnen und danach zusätzlich in die konfigurierte BR-Mitgliedergruppe aufnehmen. | Der widersprüchliche Stand wird serverseitig abgewiesen; erst mit zusätzlicher BR-Mitgliedschaft ist der gemeinsame Vertrag gültig. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
-| A8 | Abweichende Mitgliedergruppe | Einen gültigen, vom Default abweichenden LocalBase-BR-Gruppenvertrag verwenden und Übersicht sowie Reminderempfänger prüfen. | Zugriff, Mitgliederliste, Zustandsausgabe und Reminder verwenden ausschließlich die konfigurierte Mitgliedergruppe. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
+| A7 | BR-Rollen-Gruppen konfigurieren | Ohne lokale Konfiguration bei vorhandener flz_organization-Definition prüfen, dass die org-Identitätsgruppen übernommen werden (Quellenanzeige „flz_organization“). Danach als native*r Admin im BR-Stunden-Adminbereich für Mitglied, Vorsitz und Stellvertretung je eine vorhandene Nextcloud-Gruppe eintragen und speichern; danach eine nicht vorhandene oder doppelte Gruppe versuchen. | Org-Fallback wird angezeigt und benutzt; gültige lokale Zuordnung überschreibt ihn (Quelle „app-local“); ungültige Eingaben werden mit 422 abgelehnt, nichts wird teilweise gespeichert und der Zugriff bleibt fail-closed gesperrt. | [ ] erfolgreich [ ] nicht erfolgreich [x] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
+| A8 | Abweichende Mitgliedergruppe | Eine vom Default abweichende, gültige app-lokale BR-Mitgliedergruppe konfigurieren und Übersicht sowie Reminderempfänger prüfen. | Zugriff, Mitgliederliste, Zustandsausgabe und Reminder verwenden ausschließlich die konfigurierte Mitgliedergruppe. | [x] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | |
 | A9 | Berechtigungsverwaltung | Als native*r Admin die BR-Stunden-Einstellungen öffnen, Rollen je Fachrecht per Checkbox ändern und die Seite neu laden. | Ausschließlich Mitglied, Vorsitz und Stellvertretung sind auswählbar; Gruppen-Freitext fehlt und die Auswahl bleibt gespeichert. | [ ] erfolgreich [ ] nicht erfolgreich [x] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
 
 ## B. Eigene Monatserfassung
@@ -78,6 +78,48 @@ Begründung verpflichtend.
 | D7 | Dokumententwurf und Vorschau | Im Nextcloud-Adminbereich synthetische Organisationsdaten und zulässige Platzhalter als Entwurf speichern und die Vorschau prüfen. | Die Vorschau zeigt ausschließlich Text; der bisher freigegebene PDF-Export bleibt bis zur Freigabe unverändert. | [ ] erfolgreich [ ] nicht erfolgreich [x] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
 | D8 | Dokumentfreigabe und Rückfall | Den validierten Entwurf freigeben, eine PDF erzeugen und anschließend einen ungültigen Entwurf versuchen. | Die PDF nennt neue Vorlagenversion und `de-DE`; feste Stunden-/Summenfelder bleiben erhalten. Der ungültige Entwurf wird verworfen und die letzte Freigabe bleibt aktiv. | [ ] erfolgreich [ ] nicht erfolgreich [x] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
 
+| D9 | Eigenes PDF-Formular hochladen | Im Nextcloud-Adminbereich ein synthetisches Test-PDF (max. 5 MiB, unverschlüsselt, ohne /Rotate) als eigenes Formular hochladen. | Der Upload wird angenommen, Seitenanzahl und SHA-256 werden angezeigt; verschlüsselte, gedrehte oder zu große Dateien werden mit verständlicher Meldung abgelehnt. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
+| D10 | Zahlenfelder markieren | In der Vorschau je ein Feld wählen und per Klick die Eintragsstelle setzen; Koordinaten alternativ numerisch in der Markierungstabelle nachbearbeiten. | Markierungen erscheinen in der Vorschau und in der Tabelle; Pflichtfelder (Name, Monat, BR-/FoBi-/Gesamtstunden) werden beim Speichern ohne Markierung serverseitig abgelehnt. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
+| D11 | Abrechnung mit eigenem Formular | Entwurf mit eigenem Formular und Markierungen freigeben, danach PDF für einen gespeicherten Testmonat erzeugen; Vorschau-Endpunkt direkt als Nicht-Admin aufrufen. | Die PDF enthält das hochgeladene Formular mit den Werten an den markierten Stellen; der direkte Vorschau-Aufruf ist ohne Admin-Recht serverseitig verweigert. | [ ] erfolgreich [ ] nicht erfolgreich [ ] nicht geprüft | Manuelle Stagingprüfung ausstehend. |
+
+
+## Bedienungsregression (Release-Gate)
+
+Verbindliches Prinzip ab 2026-12-04: „Was funktioniert, darf bleiben“. Vor
+jedem Release ist eine nachvollziehbare Auswirkungsanalyse des erlernten
+Bedienablaufs zu dokumentieren; unbegründete Bedienungsregressionen oder
+fehlende verpflichtende Nachweise blockieren die reguläre Freigabe. Details
+stehen im lokalen Skill `work-in-nextcloud-app` (Abschnitt „UI and
+accessibility contract“).
+
+Dokumentierter Referenzstand bei Einführung (2026-12-04): kein freigegebener Tag vorhanden; Entwicklungsreferenzstand `bab03ea` (HEAD), Nextcloud 35.0.3 (lokale DDEV-Runtime) – als Entwicklungsstand, nicht als freigegeben, kennzeichnen.
+
+Automatisierter semantischer Browser-Smoke (lokales DDEV, synthetischer Testnutzer `flz-smoke`, 2026-12-04, Stand `02ac9f1`, Nextcloud 35.0.3, synthetische Daten, keine Pixelvergleiche): BESTANDEN – HTTP 200; Menüpunkt „Stunden“ aktiv, App-Root sichtbar, Bezeichnung korrekt. Flow: `tests/js/browser-ddev-smoke.mjs` über `scripts/browser-ddev-smoke.sh` (Parent).
+
+| Feld | Eintrag |
+|---|---|
+| Referenzstand (Release/Tag/Commit) | |
+| Plattformversion (Nextcloud) | |
+| Referenzstand freigegeben? | [ ] ja [ ] nein – dann eindeutig als Entwicklungsreferenzstand kennzeichnen, nicht als freigegeben ausgeben |
+| Betroffene Rollen | |
+| Betroffene Kernabläufe | |
+
+
+Kernabläufe anhand stabiler semantischer Merkmale prüfen: notwendige Aktionen
+auffindbar, Bezeichnungen und Reihenfolge nachvollziehbar, Navigation und
+Kernabläufe erhalten, Berechtigungsgrenzen korrekt; bei relevanter Änderung
+zusätzlich Tastatur/Fokus, responsive Ansicht, Fehlersituationen und fachliche
+Standardwerte. Visuelle Vergleiche nur mit synthetischen Testdaten und nach
+bewusster Prüfung. Ergebnis je Kernablauf dokumentieren (bestanden /
+fehlgeschlagen / nicht geprüft / nicht betroffen mit Begründung); die
+projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
+
+| ID | Kernablauf | Geprüfte semantische Merkmale | Ergebnis | Warum/Beleg/Abweichung |
+|---|---|---|---|---|
+| R1 | Abschnitt A: Einstieg, Zugriff und Jahresübersicht | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R2 | Abschnitt B: Eigene Monatserfassung | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R3 | Abschnitt C: Fehlende Monate und Erinnerungen | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
+| R4 | Abschnitt D: PDF-Abrechnung und Datenschutz | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
 
 ## Abschlussentscheidung
 

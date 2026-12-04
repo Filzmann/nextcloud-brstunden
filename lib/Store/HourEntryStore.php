@@ -26,6 +26,11 @@ class HourEntryStore {
         return HourEntry::get($row);
     }
 
+    /** @return list<int> alle Eintragsjahre, absteigend */
+    public function distinctYears(): array {
+        return $this->repository->distinctYears();
+    }
+
     public function save(string $userId, int $year, int $month, int $minutes, int $fobiMinutes, string $note, string $updatedByUid): void {
         $this->repository->upsert($userId, $year, $month, $minutes, $fobiMinutes, $note, $updatedByUid);
     }

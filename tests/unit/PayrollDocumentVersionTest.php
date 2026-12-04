@@ -57,7 +57,8 @@ namespace {
     assertSameValue(1, $first['templateVersion'], 'Generated payroll metadata must expose template version 1.');
     assertSameValue('de-DE', $first['outputLocale'], 'Generated payroll metadata must expose its output locale.');
     assertSameValue(true, str_contains($first['content'], 'Vorlage v1 / de-DE'), 'The PDF itself must retain template version and output locale.');
-    assertSameValue(true, str_contains($first['content'], '/DCTDecode'), 'Version 1 must preserve the existing approved header image.');
+    assertSameValue(false, str_contains($first['content'], '/DCTDecode'), 'The generic bundled version 1 must not embed an organization-specific header image.');
+    assertSameValue(true, str_contains($first['content'], '(Organisation) Tj'), 'The generic bundled version 1 must render the neutral organization name as text.');
 
     $templates->saveDraft([
         'organizationName' => 'Beispiel Organisation e.V.',
@@ -81,6 +82,36 @@ namespace {
     assertSameValue(true, str_contains($first['content'], 'Vorlage v1 / de-DE'), 'An already generated document must retain its original version marker.');
     $reproducedFirst = $service->createForUserUsingVersion('member', 2026, 7, 1);
     assertSameValue($first['content'], $reproducedFirst['content'], 'A retained approved version must reproduce the historical PDF deterministically for unchanged source data.');
+
+    // Bestehender gespeicherter AD-Stand mit Bildkopf: Rendering und Reproduktion bleiben unverändert.
+    $legacyConfig = new class implements IAppConfig {
+        public array $values = [];
+        public function getValueString(string $appId, string $key, string $default = ''): string { return $this->values[$appId][$key] ?? $default; }
+        public function setValueString(string $appId, string $key, string $value): void { $this->values[$appId][$key] = $value; }
+    };
+    $legacyConfig->values['brstunden'][DocumentTemplateSettingsService::CONFIG_KEY] = json_encode([
+        'schemaVersion' => 1,
+        'approvedVersion' => 1,
+        'versions' => [1 => [
+            'version' => 1,
+            'outputLocale' => 'de-DE',
+            'headerMode' => 'legacy-image',
+            'organizationName' => 'ambulante dienste e.V.',
+            'organizationAddress' => "Wilhelm-Kabus-Str. 21-35\n10829 Berlin-Schöneberg",
+            'issuePlace' => 'Berlin',
+            'introText' => '',
+            'footerText' => '',
+        ]],
+        'draft' => null,
+    ], JSON_THROW_ON_ERROR);
+    $legacyTemplates = new DocumentTemplateSettingsService($legacyConfig, new class implements \OCP\IConfig {
+        public function getSystemValueString(string $key, string $default = ''): string { return $key === 'locale' ? 'de-DE' : $default; }
+    });
+    $legacyService = new PayrollPdfService($members, $entries, $calendar, $authorization, $legacyTemplates);
+    $legacy = $legacyService->createForCurrentUser(2026, 7);
+    assertSameValue(true, str_contains($legacy['content'], '/DCTDecode'), 'A stored organization-specific v1 must keep rendering its header image.');
+    assertSameValue(true, str_contains($legacy['content'], '(ambulante dienste e.V.) Tj') === false, 'The image header mode must not additionally render the organization name as text.');
+    assertSameValue(true, str_contains($legacy['content'], 'Vorlage v1 / de-DE'), 'A stored legacy version must retain its version marker.');
 
     echo "Payroll document version tests passed\n";
 }

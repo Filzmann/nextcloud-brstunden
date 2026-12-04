@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace OCA\BrStunden\AppInfo;
 
+use OCA\BrStunden\Listener\StandaloneNavigationListener;
 use OCA\BrStunden\Privacy\BrStundenPrivacyProviderListener;
 use OCA\BrStunden\Privacy\BrStundenProcessingMetadataProviderListener;
 use OCA\BrStunden\Permission\BrStundenPermissionProviderListener;
 use OCA\BrStunden\Permission\BrStundenPermissionSourceInterface;
 use OCA\BrStunden\Permission\NextcloudBrStundenPermissionSource;
+use OCA\BrStunden\Service\BrRoleGroupFallbackInterface;
+use OCA\BrStunden\Service\FlzOrganizationBrRoleFallback;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterPersonalDataProvidersEvent;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterProcessingMetadataProvidersEvent;
 use OCA\FlzPermissionMatrix\PublicApi\V1\RegisterPermissionProvidersEvent;
@@ -16,6 +19,7 @@ use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\Navigation\Events\LoadAdditionalEntriesEvent;
 
 class Application extends App implements IBootstrap {
     public const APP_ID = 'brstunden';
@@ -26,10 +30,14 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
+        // Optionale Provider-Verträge: Event-Klassen werden nur als String
+        // registriert; ohne die jeweilige Kategorie-B-App feuert das Event nie.
         $context->registerEventListener(RegisterPersonalDataProvidersEvent::class, BrStundenPrivacyProviderListener::class);
         $context->registerEventListener(RegisterProcessingMetadataProvidersEvent::class, BrStundenProcessingMetadataProviderListener::class);
         $context->registerEventListener(RegisterPermissionProvidersEvent::class, BrStundenPermissionProviderListener::class);
+        $context->registerEventListener(LoadAdditionalEntriesEvent::class, StandaloneNavigationListener::class);
         $context->registerServiceAlias(BrStundenPermissionSourceInterface::class, NextcloudBrStundenPermissionSource::class);
+        $context->registerServiceAlias(BrRoleGroupFallbackInterface::class, FlzOrganizationBrRoleFallback::class);
     }
 
     public function boot(IBootContext $context): void {

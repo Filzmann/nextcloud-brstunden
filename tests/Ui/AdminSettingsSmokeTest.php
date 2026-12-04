@@ -60,5 +60,49 @@ if (!str_contains($routes, "documentSettings#saveDraft") || !str_contains($route
 if (str_contains($documentController, 'NoAdminRequired') || str_contains($documentController, 'NoCSRFRequired')) {
     throw new RuntimeException('Document configuration must remain in the native admin and CSRF protection boundary.');
 }
+foreach (['brstunden-form-settings', 'brstunden-form-upload', 'brstunden-form-preview', 'brstunden-anchor-table', 'brstunden-form-state'] as $id) {
+    if (!str_contains($template, 'id="' . $id . '"')) {
+        throw new RuntimeException('Custom PDF form administration is missing accessible control ' . $id);
+    }
+}
+foreach (['formMode', 'anchor-page', 'anchor-x', 'anchor-y', 'anchor-size', 'anchor-align'] as $field) {
+    if (!str_contains($template, 'name="' . $field . '"')) {
+        throw new RuntimeException('Custom PDF form administration is missing field ' . $field);
+    }
+}
+if (!str_contains($template, "script(Application::APP_ID, 'admin-form')") || !is_file($root . '/js/admin-form.js')) {
+    throw new RuntimeException('The custom form module must be loaded in the admin template.');
+}
+foreach (["documentSettings#uploadForm", "documentSettings#formPreview", "documentSettings#state"] as $route) {
+    if (!str_contains($routes, $route)) {
+        throw new RuntimeException('Custom form routes are missing: ' . $route);
+    }
+}
+
+// Unabhängige Berechtigungen: Die drei BR-Rollen-Gruppen werden app-lokal im
+// Adminbereich konfiguriert (keine Abhängigkeit von flz_permission_matrix).
+foreach (['brstunden-role-settings', 'brstunden-role-status'] as $id) {
+    if (!str_contains($template, 'id="' . $id . '"')) {
+        throw new RuntimeException('Role group administration is missing accessible control ' . $id);
+    }
+}
+foreach (['member', 'chair', 'deputy'] as $role) {
+    if (!str_contains($template, 'name="role_' . $role . '"')) {
+        throw new RuntimeException('Role group administration is missing input for role ' . $role);
+    }
+}
+if (!str_contains($routes, 'roleSettings#update')) {
+    throw new RuntimeException('The role group administration route is missing.');
+}
+if (!str_contains($script, '/api/role-settings')) {
+    throw new RuntimeException('The admin script must persist role groups via the CSRF-protected role-settings endpoint.');
+}
+$roleController = (string)file_get_contents($root . '/lib/Controller/RoleSettingsController.php');
+if (str_contains($roleController, 'NoAdminRequired') || str_contains($roleController, 'NoCSRFRequired')) {
+    throw new RuntimeException('Role group configuration must remain in the native admin and CSRF protection boundary.');
+}
+if (str_contains($info, '<app>')) {
+    throw new RuntimeException('info.xml must not declare hard app dependencies for store-ready standalone installation.');
+}
 
 echo "AdminSettingsSmokeTest: OK\n";

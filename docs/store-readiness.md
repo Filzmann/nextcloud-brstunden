@@ -1,0 +1,88 @@
+# Store-Readiness – BR-Stunden (`brstunden`)
+
+Stand: 04. Dezember 2026. Zweite BR-App mit Store-Ziel nach
+`brsprechstundenbuch` (Store-Release 0.1.0 am 04.12.2026). Fokus dieses
+Laufs: **unabhängige Berechtigungen** — die App darf nicht von
+`flz_permission_matrix` oder `orgsuite` abhängen.
+
+## Erledigt und geprüft (04.12.2026)
+
+- **Unabhängige Berechtigungen mit org-Fallback**: Die semantischen BR-Rollen
+  (Mitglied, Vorsitz, Stellvertretung) werden app-lokal in der eigenen
+  AppConfig (`br_role_groups`) konfiguriert und serverseitig gegen vorhandene
+  Nextcloud-Gruppen validiert (`BrGroupsService::configure()`, fail-closed
+  bei ungültiger/gelöschter lokaler Gruppe). Ohne lokale Konfiguration werden
+  vorhandene BR-Identitätsgruppen aus `flz_organization` (öffentlicher V1-Vertrag,
+  `FlzOrganizationBrRoleFallback`, lazy und fail-closed) übernommen — so werden
+  im System (org/Suite) bereits hinterlegte Gruppen mitbenutzt, ohne sie doppelt
+  zu pflegen; lokal hat die eigene Zuordnung Vorrang. **Standalone** funktioniert
+  die App ohne jede andere App allein über die Admin-Konfiguration.
+  Die sechs Fachberechtigungen bleiben app-lokal in `CapabilitySettingsService`
+  und lösen sich serverseitig über die so ermittelten Rollen-Gruppen auf.
+  Admin-UI: „BR-Rollen-Gruppen“ plus CSRF-geschütztes `PUT /api/role-settings`
+  (nur native Nextcloud-Admins, AppFramework-Standard ohne
+  Admin-/CSRF-Ausnahme-Attribut) und Quellenanzeige (app-lokal vs.
+  flz_organization).
+- **Keine harten App-Abhängigkeiten**: `appinfo/info.xml` deklariert nur
+  `php min-version="8.3"` und `nextcloud min-version="33" max-version="35"`;
+  `flz_permission_matrix` und `orgsuite` sind entfernt. Store-Metadaten:
+  website `https://github.com/Filzmann/flz-full-suite`, bugs/repository
+  `nextcloud-brstunden` (Remote existiert), licence `agpl`, Autor
+  „Filzmann Software“.
+- **Optionale Integrationen bleiben optional**: `flz_organization` (BR-Rollen-
+  Fallback), `RegisterPermissionProvidersEvent` (read-only Projektion der sechs
+  Rechte in die Berechtigungsmatrix), `flz_data_protection`-Provider und der
+  OrgSuite-`SuiteMenuCapability` werden nur über `::class`-Event-Registrierungen
+  bzw. `class_exists` konsumiert; ohne die jeweilige App feuert das Event nie
+  bzw. liefert der Gateway `null`/`available=false` — ein gültiger
+  Standalone-Zustand. Das gilt für alle FLZ-/BR-Apps: keine App verlangt eine
+  andere App zur Laufzeit.
+- **Navigation**: OrgSuite-Assets werden nicht mehr hart aus
+  `templates/index.php` geladen (`script('orgsuite', …)` entfernt; OrgSuite
+  injiziert global, solange sein Menü aktiv ist). Das Host-Element
+  `data-orgsuite data-suite="br" data-current-app="brstunden"` bleibt.
+  `StandaloneNavigationListener` registriert einen eigenen Eintrag nur ohne
+  aktives OrgSuite-Menü (inkl. `menu_enabled === false`- und
+  `menu_apps`-Fallback). Navigation erteilt keine Rechte.
+- **Repair-Step**: `EnsureBrGroupsStep` meldet nur noch den
+  Konfigurationszustand; BRStunden legt keine Gruppen an und ändert keine
+  Mitgliedschaften.
+- **Kein LocalBase-Bezug** im Produktivcode (lib/appinfo/templates/js);
+  Kategorie-A-Bundle (`js/shared`) bleibt app-lokal gebündelt.
+- **Lizenz**: `LICENSE` enthält AGPL-Text.
+- **L10N (ZM-06)**: Kataloge `l10n/{de,de_DE,en,en_GB}.{json,js}`;
+  `tests/Ui/L10nCatalogContractTest.php` OK (204 Schlüssel inkl. neuer
+  Rollen-Gruppen-Texte).
+- **Handbuch V1**: `docs/manual/HANDBUCH.md` + `screenshots.tsv` +
+  Screenshots mit synthetischen Demo-Daten; `scripts/check-app-manuals
+  --app brstunden` OK.
+- **Tests**: `php tests/run.php` und `node tests/run-js.mjs` grün
+  (04.12.2026), inkl. neuer Vertrags- und Negativtests
+  (`BrGroupsServiceTest` fail-closed, `StandaloneNavigationListenerTest`,
+  `SuiteNavigationTest`, erweiterte Admin-/Controller-Smokes).
+
+## Offen vor erstem Store-Release (menschliche Freigaben, analog brsprechstundenbuch)
+
+1. Sauberen Commit des erreichten Stands (Arbeitsbaum enthält weitere
+   uncommittete Entwicklungsarbeit; `build-app-store-candidate.sh` verlangt
+   einen sauberen Baum oder `--commit`).
+2. Zertifikats-PR für `CN=brstunden` bei nextcloud/app-certificate-requests:
+   **PR #1544 angelegt 04.12.2026** (Branch `cert-brstunden`, DCO sign-off); Schlüssel + CSR lokal unter `~/.nextcloud/certificates/brstunden.{key,csr}`. Wartet auf Merge durch das Nextcloud-Team.
+3. App-Registrierung auf apps.nextcloud.com (App-ID `brstunden`).
+4. Kandidaten bauen (`scripts/build-app-store-candidate.sh --app brstunden
+   --label <version>`), in DDEV signieren (`occ integrity:sign-app`),
+   verifizieren, GitHub-Release, Store-Upload (`POST /api/v1/apps/releases`).
+5. Release-Version in `info.xml`/`CHANGELOG.md` setzen (aktuell noch 0.4.4);
+   ab dem ersten Store-Release gilt ADR 0005 (Production: keine breaking
+   changes an öffentlichen APIs, Schema, Berechtigungen, Metadaten).
+6. DDEV-Runtime-Nachweis nach Umstellung: App ohne `flz_permission_matrix`/
+   `orgsuite` aktivieren, Rollen-Gruppen im Adminbereich konfigurieren,
+   Seite/Assets/Reminder-Job prüfen (manuelle Abnahme A1–A9 in
+   `docs/manual-acceptance.md`).
+
+## Rebrand/technische Identität
+
+App-ID `brstunden`, Name „BR-Stunden" und Repo
+(`Filzmann/nextcloud-brstunden`) sind store-konform; BR-Apps behalten ihre
+Identität (kein flz-Rebrand). Suite-Einstieg über OrgSuite-Capability inkl.
+`menu_apps`-Fallback, ohne OrgSuite eigener Navigationseintrag.
