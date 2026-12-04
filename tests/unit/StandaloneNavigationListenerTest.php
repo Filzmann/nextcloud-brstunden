@@ -11,11 +11,12 @@ namespace OCP {
     }
     interface IL10N { public function t(string $text, array $parameters = []): string; }
     interface INavigationManager {
-        public const TYPE_APPS = 'apps';
+        public const TYPE_APPS = 'link';
         public function add(callable $entry): void;
     }
 }
 namespace OCP\App { interface IAppManager { public function isEnabledForUser(string $appId, \OCP\IUser $user): bool; } }
+namespace OCP\Capabilities { interface ICapabilitiesManager { public function getCapabilities(): array; } }
 namespace OCP\EventDispatcher {
     class Event {}
     interface IEventListener { public function handle(Event $event): void; }
@@ -24,8 +25,9 @@ namespace OCP\Navigation\Events { class LoadAdditionalEntriesEvent extends \OCP\
 
 namespace {
     use OCA\BrStunden\Listener\StandaloneNavigationListener;
-    use OCA\BrStunden\Service\SuiteMenuGateway;
+    use OCA\BrStunden\Vendor\Filzmann\Shared\SuiteNavigation\SuiteMenuReader;
     use OCP\App\IAppManager;
+    use OCP\Capabilities\ICapabilitiesManager;
     use OCP\EventDispatcher\Event;
     use OCP\IL10N;
     use OCP\INavigationManager;
@@ -44,64 +46,79 @@ namespace {
         public function __construct(public bool $orgsuiteEnabled) {}
         public function isEnabledForUser(string $appId, IUser $user): bool { return $appId === 'orgsuite' && $this->orgsuiteEnabled; }
     }
-    final class NavTestNavigation implements INavigationManager {
+    final class NavTestCapabilities implements ICapabilitiesManager {
+        public function __construct(public array $capabilities, public bool $throws = false) {}
+        public function getCapabilities(): array {
+            if ($this->throws) { throw new RuntimeException('capabilities broken'); }
+            return $this->capabilities;
+        }
+    }
+    final class NavTestNavigation implements \OCP\INavigationManager {
         public array $entries = [];
         public function add(callable $entry): void { $this->entries[] = $entry(); }
     }
     final class NavTestUrl implements IURLGenerator {
-        public function linkToRoute(string $route, array $params = []): string { return '/index.php/apps/brstunden/'; }
+        public function linkToRoute(string $route, array $params = []): string { return '/route/' . $route; }
         public function imagePath(string $app, string $file): string { return "/apps/{$app}/img/{$file}"; }
     }
     final class NavTestL10n implements IL10N { public function t(string $text, array $parameters = []): string { return $text; } }
-    final class NavTestSuiteMenu extends SuiteMenuGateway {
-        public function __construct(public ?array $menu) {}
-        public function suiteMenu(): ?array { return $this->menu; }
-    }
 
-    $run = static function (?IUser $user, bool $orgsuiteEnabled, ?array $menu) use (&$entries): array {
+    $expectedEntry = [
+        'id' => 'brstunden',
+        'type' => INavigationManager::TYPE_APPS,
+        'app' => 'brstunden',
+        'href' => '/route/brstunden.page#index',
+        'icon' => '/apps/brstunden/img/app.svg',
+        'name' => 'BR-Stunden',
+        'order' => 90,
+    ];
+
+    $run = static function (?IUser $user, bool $orgsuiteEnabled, ?ICapabilitiesManager $capabilities) use (&$expectedEntry): array {
         $navigation = new NavTestNavigation();
         $listener = new StandaloneNavigationListener(
             new NavTestSession($user),
             new NavTestApps($orgsuiteEnabled),
             $navigation,
+            $capabilities,
             new NavTestUrl(),
             new NavTestL10n(),
-            new NavTestSuiteMenu($menu),
         );
         $listener->handle(new LoadAdditionalEntriesEvent());
         return $navigation->entries;
     };
 
     $user = new NavTestUser();
+    $caps = static fn (array $capabilities, bool $throws = false): ICapabilitiesManager => new NavTestCapabilities($capabilities, $throws);
 
-    assertSameValue([], $run(null, false, null), 'Ohne angemeldeten Benutzer darf kein Menüeintrag erscheinen.');
-    assertSameValue([], $run($user, true, null), 'OrgSuite aktiv ohne Capability-Vertrag: OrgSuite übernimmt die Navigation, kein eigener Eintrag.');
-    assertSameValue([], $run($user, true, ['menu_enabled' => true, 'menu_apps_br' => ['brstunden', 'brsprechstundenbuch']]), 'OrgSuite-Menü mit eigener App in menu_apps: kein eigener Eintrag.');
-    assertSameValue([], $run($user, true, ['menu_enabled' => true, 'menu_apps_br' => null]), 'OrgSuite-Menü ohne menu_apps-Liste: kein eigener Eintrag.');
+    assertSameValue([], $run(null, false, $caps([])), 'Ohne angemeldeten Benutzer darf kein Menüeintrag erscheinen.');
+    assertSameValue([], $run($user, true, $caps([])), 'OrgSuite aktiv ohne Capability-Vertrag: OrgSuite übernimmt die Navigation, kein eigener Eintrag.');
+    assertSameValue([], $run($user, true, $caps([], throws: true)), 'Fehlerhafte Capability: OrgSuite übernimmt die Navigation, kein eigener Eintrag.');
+    assertSameValue([], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['br' => ['brstunden', 'brsprechstundenbuch']]]])), 'OrgSuite-Menü mit eigener App in menu_apps.br: kein eigener Eintrag.');
+    assertSameValue([], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['br' => ['brstunden'], 'flz' => []]]])), 'OrgSuite-Menü mit eigener App in menu_apps.br (mit flz-Suite): kein eigener Eintrag.');
+    assertSameValue([], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => true]])), 'OrgSuite-Menü ohne menu_apps-Liste: kein eigener Eintrag (Altvertrag).');
+    assertSameValue([], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['flz' => ['flzurlaub']]]])), 'menu_apps ohne br-Schlüssel: menu_apps der eigenen Suite fehlt, kein eigener Eintrag.');
+    assertSameValue([], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => 'yes', 'menu_apps' => ['br' => []]]])), 'menu_enabled nicht bool ist ungültig: kein eigener Eintrag.');
+    assertSameValue([], $run($user, true, null), 'Null-CapabilitiesManager (defensiv) mit aktivem OrgSuite: kein eigener Eintrag.');
 
-    $standalone = $run($user, false, null);
-    assertSameValue(1, count($standalone), 'Ohne OrgSuite muss genau ein eigener Menüeintrag registriert werden.');
-    assertSameValue('brstunden', $standalone[0]['id'] ?? null, 'Der Menüeintrag muss die eigene App-ID verwenden.');
-    assertSameValue('brstunden', $standalone[0]['app'] ?? null, 'Der Menüeintrag muss den App-Typ apps verwenden.');
-    assertSameValue('BR-Stunden', $standalone[0]['name'] ?? null, 'Der Menüeintrag muss den lokalisierten Namen tragen.');
-
-    $menuDisabled = $run($user, true, ['menu_enabled' => false, 'menu_apps_br' => null]);
-    assertSameValue(1, count($menuDisabled), 'Deaktiviertes Suite-Menü muss den eigenen Eintrag freigeben.');
-
-    $appMissing = $run($user, true, ['menu_enabled' => true, 'menu_apps_br' => ['brsprechstundenbuch']]);
-    assertSameValue(1, count($appMissing), 'Fehlt die eigene App in menu_apps, darf die App nicht stillschweigend verschwinden.');
+    assertSameValue([$expectedEntry], $run($user, false, $caps([])), 'Ohne OrgSuite muss genau der eigene Menüeintrag registriert werden.');
+    assertSameValue([$expectedEntry], $run($user, false, null), 'Ohne OrgSuite muss der Eintrag auch ohne CapabilitiesManager erscheinen.');
+    assertSameValue([$expectedEntry], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => false, 'menu_apps' => ['br' => ['brstunden']]]])), 'Deaktiviertes Suite-Menü muss den eigenen Eintrag freigeben.');
+    assertSameValue([$expectedEntry], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['br' => ['brsprechstundenbuch']]]])), 'Fehlt die eigene App in menu_apps.br, darf die App nicht stillschweigend verschwinden.');
 
     // Fremde Events dürfen ignoriert werden.
     $navigation = new NavTestNavigation();
-    $listener = new StandaloneNavigationListener(new NavTestSession($user), new NavTestApps(false), $navigation, new NavTestUrl(), new NavTestL10n(), new NavTestSuiteMenu(null));
+    $listener = new StandaloneNavigationListener(new NavTestSession($user), new NavTestApps(false), $navigation, $caps([]), new NavTestUrl(), new NavTestL10n());
     $listener->handle(new Event());
     assertSameValue([], $navigation->entries, 'Fremde Events dürfen keinen Menüeintrag auslösen.');
 
-    // SuiteMenuGateway::normalizeCapabilities
-    assertSameValue(['menu_enabled' => true, 'menu_apps_br' => ['brstunden']], SuiteMenuGateway::normalizeCapabilities(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['br' => ['brstunden', 5]]]]), 'menu_apps.br muss auf Strings gefiltert werden.');
-    assertSameValue(['menu_enabled' => false, 'menu_apps_br' => null], SuiteMenuGateway::normalizeCapabilities(['orgsuite' => ['menu_enabled' => false]]), 'Fehlende menu_apps-Liste ist ein gültiger Zustand.');
-    assertSameValue(null, SuiteMenuGateway::normalizeCapabilities(['orgsuite' => ['menu_apps' => []]]), 'Ohne menu_enabled ist die Capability ungültig.');
-    assertSameValue(null, SuiteMenuGateway::normalizeCapabilities([]), 'Fehlender orgsuite-Schlüssel ist ungültig.');
+    // Vendor SuiteMenuReader: Normalisierung des öffentlichen orgsuite-Capability-Vertrags.
+    $reader = static fn (array $capabilities, bool $throws = false): SuiteMenuReader => new SuiteMenuReader(new NavTestCapabilities($capabilities, $throws));
+    assertSameValue(['menu_enabled' => true, 'menu_apps' => ['brstunden']], $reader(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['br' => ['brstunden', 5]]]])->read('br'), 'menu_apps.br muss auf Strings gefiltert werden.');
+    assertSameValue(['menu_enabled' => true, 'menu_apps' => []], $reader(['orgsuite' => ['menu_enabled' => true, 'menu_apps' => ['br' => ['brstunden'], 'flz' => []]]])->read('flz'), 'Die andere Suite muss separat gelesen werden.');
+    assertSameValue(['menu_enabled' => false, 'menu_apps' => null], $reader(['orgsuite' => ['menu_enabled' => false]])->read('br'), 'Fehlende menu_apps-Liste ist ein gültiger Zustand.');
+    assertSameValue(null, $reader(['orgsuite' => ['menu_apps' => []]])->read('br'), 'Ohne menu_enabled ist die Capability ungültig.');
+    assertSameValue(null, $reader([])->read('br'), 'Fehlender orgsuite-Schlüssel ist ungültig.');
+    assertSameValue(null, $reader([], throws: true)->read('br'), 'Fehler beim Lesen der Capabilities liefert null.');
 
     echo "StandaloneNavigationListener tests passed\n";
 }

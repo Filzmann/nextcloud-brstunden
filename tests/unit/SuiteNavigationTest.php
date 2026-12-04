@@ -32,4 +32,12 @@ if (!is_file($listener)) throw new RuntimeException('lib/Listener/StandaloneNavi
 $listenerSource = (string)file_get_contents($listener);
 if (!str_contains($listenerSource, 'brstunden.page#index') || !str_contains($listenerSource, "'brstunden'")) throw new RuntimeException('Der Standalone-Eintrag muss die eigene App-Route und -ID verwenden.');
 
+// Migration auf flz_shared 0.5.0: Der Listener ist eine dünne Subklasse des
+// Vendor-SuiteNavigation-Moduls; der app-lokale SuiteMenuGateway ist entfernt.
+if (!str_contains($listenerSource, 'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener')) throw new RuntimeException('Der StandaloneNavigationListener muss die Vendor-SuiteNavigation aus dem flz_shared-Bundle erweitern.');
+if (is_file($root . '/lib/Service/SuiteMenuGateway.php')) throw new RuntimeException('Der app-lokale SuiteMenuGateway muss durch den Vendor SuiteMenuReader ersetzt sein.');
+$lock = json_decode((string)file_get_contents($root . '/vendor/flz-shared/flz-shared.lock.json'), true);
+if (($lock['packages']['php']['version'] ?? null) !== '0.5.0') throw new RuntimeException('Das Vendor-Bundle muss flz_shared 0.5.0 sein.');
+if (!class_exists(\OCA\BrStunden\Vendor\Filzmann\Shared\SuiteNavigation\SuiteMenuReader::class)) throw new RuntimeException('Der Vendor SuiteMenuReader muss über den Bundle-Autoloader ladbar sein.');
+
 echo "BRStunden suite navigation test passed\n";
