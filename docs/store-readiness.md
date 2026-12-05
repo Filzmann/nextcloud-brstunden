@@ -86,3 +86,9 @@ App-ID `brstunden`, Name „BR-Stunden" und Repo
 (`Filzmann/nextcloud-brstunden`) sind store-konform; BR-Apps behalten ihre
 Identität (kein flz-Rebrand). Suite-Einstieg über OrgSuite-Capability inkl.
 `menu_apps`-Fallback, ohne OrgSuite eigener Navigationseintrag.
+
+## Stand 2026-12-06 (Kandidaten-Welle nc35-rc20261205-01)
+
+- Store-Kandidat frisch gebaut aus aktuellem HEAD `599be0e` (Branch `chore/flz-shared-0.4.0-demo-registry-v2`):
+  `dist/brstunden-store-nc35-rc20261205-01.tar.gz`, Gate grün, SHA-256 `0729d8a03940bc9daf4f7519e826cd073f1b461ebd96609434078987b2387024`, Evidence `dist/brstunden-store-nc35-rc20261205-01.evidence.json`.
+- Zertifikats-PR nextcloud/app-certificate-requests#1544 weiterhin OPEN (geprüft 2026-12-06); key+CSR lokal verifiziert (Pubkey-Match). Signierung sobald das Zertifikat nach Merge bereitsteht.
