@@ -53,3 +53,15 @@ Bei der späteren Umsetzung werden Datumsnamen locale-fähig; ISO-Daten,
 Monatsnummern, Minutenwerte, API-Schlüssel und Fachwerte bleiben
 sprachneutral. Die persönliche oder organisationsweite Ausgabelocale wird
 app-lokal entschieden und für Abrechnungen reproduzierbar gespeichert.
+
+## Marktanalyse 2026-12-06 (Quelle: Parent docs/market-analysis/, siehe roadmap-empfehlungen.md, produkte/brstunden.md, review-2026-12-06.md)
+
+### MKT-BRS-01 – Zertifikats-PR #1544 mergen und Store-Upload nach Freigabe durch Simon
+
+Zertifikats-PR #1544 mergen und den Store-Upload nach Freigabe durch Simon durchführen; ab dem ersten Store-Release greift ADR 0005 — die Production-Pflichten (keine Breaking Changes) deshalb früh kommunizieren. Begründung: Die Nischenlücke BR-Stunden-Software und die BAG-Relevanz für freigestellte BR begründen den P1-Store-Release (Parent `docs/market-analysis/roadmap-empfehlungen.md` §1, `docs/market-analysis/produkte/brstunden.md`).
+Status: offen. Gate: Freigabe Simon.
+
+### MKT-BRS-02 – Nischenpositionierung BR-Stundenerfassung dokumentieren
+
+Die Nischenpositionierung von brstunden dokumentieren: keine dedizierte BR-Stunden-Software am Markt, BAG-Relevanz für freigestellte Betriebsratsmitglieder. Begründung: Der Marktscan belegt die echte Lücke gegenüber BR-SaaS (BRbase, humbee) und kostenlosen Gewerkschafts-Tools (Parent `docs/market-analysis/roadmap-empfehlungen.md` §4, `docs/market-analysis/produkte/brstunden.md`).
+Status: offen.

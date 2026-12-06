@@ -1,6 +1,8 @@
 OC.L10N.register(
     "brstunden",
     {
+  "BR-Stunden erfassen, DSGVO-konform, self-hosted auf Ihrem eigenen Nextcloud-Server":"Record BR hours, GDPR-compliant, self-hosted on your own Nextcloud server",
+  "Filzmann BR-Stunden":"Filzmann BR hours",
   "Ordne die sechs Fachberechtigungen ausschließlich den kanonischen BR-Rollen zu. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die aktuellen Gruppen-IDs stammen zur Laufzeit aus dem BR-Rollenvertrag der Berechtigungsmatrix (flz_permission_matrix V1) und werden hier nicht als Freitext gespeichert.":"Assign the six business permissions exclusively to the canonical BR roles. The permission matrix shows permissions as rows and BR roles as columns. The current group IDs are read at runtime from the BR role contract of the permission matrix (flz_permission_matrix V1) and are not stored here as free text.",
   "Die aktuellen Gruppen-IDs stammen zur Laufzeit aus dem BR-Rollenvertrag der Berechtigungsmatrix (flz_permission_matrix V1) und werden hier nicht als Freitext gespeichert.":"The current group IDs are read at runtime from the BR role contract of the permission matrix (flz_permission_matrix V1) and are not stored here as free text.",
   "Der BR-Rollendienst (flz_permission_matrix V1) ist nicht auflösbar.":"The BR role service (flz_permission_matrix V1) is not resolvable.",
@@ -117,7 +119,6 @@ OC.L10N.register(
     "Mindestens eine gespeicherte BR-Stunden-Berechtigungszuordnung ist ungültig." : "At least one saved BR hours permission assignment is invalid.",
     "Monat" : "Month",
     "Monat " : "Month ",
-    "Monatliche Erfassung und Jahresuebersicht von BR-Stunden." : "Monthly recording and annual overview of BR hours.",
     "Monatlicher BR-Stundensatz" : "Monthly BR hour record",
     "Monatsabrechnung eines anderen BR-Mitglieds erzeugen" : "Generate monthly statement of another BR member",
     "Nachvollziehbarkeit der Erfassung von BR-Stunden" : "Traceability of the recording of BR hours",

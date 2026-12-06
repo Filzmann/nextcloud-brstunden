@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- info.xml: Marketing-Positionierung (DSGVO/Self-Hosted/AGPL, Filzmann-Brand) in name/summary/description; l10n-Kataloge synchronisiert.
 - Store-Readiness mit unabhängigen Berechtigungen: `appinfo/info.xml` deklariert
   keine App-Abhängigkeiten mehr (`flz_permission_matrix`, `orgsuite` entfernt;
   nur noch `php` 8.3 und Nextcloud 33–35) und trägt Store-Metadaten
