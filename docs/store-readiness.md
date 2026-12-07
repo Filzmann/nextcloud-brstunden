@@ -63,11 +63,10 @@ Laufs: **unabhängige Berechtigungen** — die App darf nicht von
 
 ## Offen vor erstem Store-Release (menschliche Freigaben, analog brsprechstundenbuch)
 
-1. Sauberen Commit des erreichten Stands (Arbeitsbaum enthält weitere
-   uncommittete Entwicklungsarbeit; `build-app-store-candidate.sh` verlangt
-   einen sauberen Baum oder `--commit`).
+1. ~~Sauberen Commit des erreichten Stands~~ — erledigt 07.12.2026:
+   Arbeitsbaum clean auf `87ba3a4`.
 2. Zertifikats-PR für `CN=brstunden` bei nextcloud/app-certificate-requests:
-   **PR #1544 angelegt 04.12.2026** (Branch `cert-brstunden`, DCO sign-off); Schlüssel + CSR lokal unter `~/.nextcloud/certificates/brstunden.{key,csr}`. Wartet auf Merge durch das Nextcloud-Team.
+   **PR #1544 angelegt 04.12.2026** (Branch `cert-brstunden`, DCO sign-off); Schlüssel + CSR lokal unter `~/.nextcloud/certificates/brstunden.{key,csr}`. **Stand 07.12.2026:** Review von @mgallien mit CHANGES_REQUESTED (AI-Offenlegungsteil des PR-Templates fehlte) — adressiert: PR-Body enthält den Template-Abschnitt unverändert inkl. angekreuzter DCO-Box und AI-Section, DCO-Check grün, Antwort-Comment gepostet; wartet auf Re-Review/Merge durch das Nextcloud-Team.
 3. App-Registrierung auf apps.nextcloud.com (App-ID `brstunden`).
 4. Kandidaten bauen (`scripts/build-app-store-candidate.sh --app brstunden
    --label <version>`), in DDEV signieren (`occ integrity:sign-app`),
@@ -92,3 +91,17 @@ Identität (kein flz-Rebrand). Suite-Einstieg über OrgSuite-Capability inkl.
 - Store-Kandidat frisch gebaut aus aktuellem HEAD `599be0e` (Branch `chore/flz-shared-0.4.0-demo-registry-v2`):
   `dist/brstunden-store-nc35-rc20261205-01.tar.gz`, Gate grün, SHA-256 `0729d8a03940bc9daf4f7519e826cd073f1b461ebd96609434078987b2387024`, Evidence `dist/brstunden-store-nc35-rc20261205-01.evidence.json`.
 - Zertifikats-PR nextcloud/app-certificate-requests#1544 weiterhin OPEN (geprüft 2026-12-06); key+CSR lokal verifiziert (Pubkey-Match). Signierung sobald das Zertifikat nach Merge bereitsteht.
+
+## Stand 2026-12-07 (Kandidaten-Welle nc35-rc20261207-01)
+
+- Store-Kandidat frisch gebaut aus aktuellem HEAD `87ba3a4` (Arbeitsbaum clean):
+  `scripts/build-app-store-candidate.sh --app brstunden --label nc35-rc20261207-01`
+  Gate exit 0 → `dist/brstunden-store-nc35-rc20261207-01.tar.gz`, SHA-256
+  `a0c7a2f72aec2675c855d18cfb6d2a455f6445a91d25de586fabb436f7650935`, Evidence
+  `dist/brstunden-store-nc35-rc20261207-01.evidence.json` (inkl. gerendertem Handbuch-PDF).
+- Damit ist der Kandidat signierfertig: Sobald PR #1544 gemerged ist, `brstunden.crt`
+  aus upstream master holen (`gh api repos/nextcloud/app-certificate-requests/contents/brstunden/brstunden.crt -H 'Accept: application/vnd.github.raw' -o ~/.nextcloud/certificates/brstunden.crt`),
+  Kandidaten entpacken, in DDEV signieren (`occ integrity:sign-app --privateKey=…/brstunden.key --certificate=…/brstunden.crt --path=<stage>`),
+  sha512-Hashes in `appinfo/signature.json` verifizieren (inkl. Negativtest), als
+  `dist/brstunden-store-<label>-signed.tar.gz` repacken. App-Registrierung und
+  Store-Upload bleiben menschlich freizugebende Delivery-Ereignisse (Simon).

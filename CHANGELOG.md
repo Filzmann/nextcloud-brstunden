@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Store-Readiness: Kandidat `nc35-rc20261207-01` aus HEAD `87ba3a4` gebaut (Gate exit 0, SHA-256 `a0c7a2f7…0935`, signierfertig). Zertifikats-PR #1544: angeforderte Änderungen adressiert (AI-Offenlegung im PR-Template unverändert, DCO grün) — wartet auf Merge; danach crt holen + DDEV-Signierung + Store-Upload (Delivery-Ereignis Simon). Details in `docs/store-readiness.md`.
 - info.xml: Marketing-Positionierung (DSGVO/Self-Hosted/AGPL, Filzmann-Brand) in name/summary/description; l10n-Kataloge synchronisiert.
 - Store-Readiness mit unabhängigen Berechtigungen: `appinfo/info.xml` deklariert
   keine App-Abhängigkeiten mehr (`flz_permission_matrix`, `orgsuite` entfernt;
