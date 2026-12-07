@@ -64,4 +64,4 @@ Status: offen. Gate: Freigabe Simon.
 ### MKT-BRS-02 – Nischenpositionierung BR-Stundenerfassung dokumentieren
 
 Die Nischenpositionierung von brstunden dokumentieren: keine dedizierte BR-Stunden-Software am Markt, BAG-Relevanz für freigestellte Betriebsratsmitglieder. Begründung: Der Marktscan belegt die echte Lücke gegenüber BR-SaaS (BRbase, humbee) und kostenlosen Gewerkschafts-Tools (Parent `docs/market-analysis/roadmap-empfehlungen.md` §4, `docs/market-analysis/produkte/brstunden.md`).
-Status: offen.
+Status: dokumentiert 2026-12-06 in `docs/manual/HANDBUCH.md` (Einleitung).
