@@ -22,6 +22,15 @@ Commit des erreichten Stands.
 
 ### BRS-NC-COMPAT – RC-Kompatibilität und Zukunftsobergrenze nachweisen
 
+Erledigt 2026-12-07 (portfolioweiter RC-Gate, RC=0 2026-12-07T21:30:46Z): fresh
+NC 33.0.11/34.0.6/35.0.3/36-master + Upgrades 33→34, 34→35, 35→36, alle Stages
+grün, alle 18 Apps; diese App gepinnt auf `c505a90` (aktuelles HEAD `5b4471c`
+nur Dok-Commits). Evidence `/home/filzmann/br-compat-gate/work/evidence-rc-20261208/`
+(Manifest mit gepinnten Commits), Gate-Log `work/gate-pm-20261208.log`.
+Deklarierte Range 33–35 vollständig nachgewiesen; NC36-master grün als
+Zukunftsobergrenze (`max-version` bleibt 35). Erneuter lückenloser Nachweis
+beim nächsten veröffentlichungsfähigen RC.
+
 Die `min-version` muss beim Release Candidate die aktuelle, autoritativ
 ermittelte openDesk-Nextcloud-Hauptversion abdecken. Erst beim Erstellen eines
 veröffentlichungsfähigen RC werden alle deklarierten Majors lückenlos geprüft:
