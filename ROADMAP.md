@@ -65,11 +65,6 @@ app-lokal entschieden und für Abrechnungen reproduzierbar gespeichert.
 
 ## Marktanalyse 2026-12-06 (Quelle: Parent docs/market-analysis/, siehe roadmap-empfehlungen.md, produkte/brstunden.md, review-2026-12-06.md)
 
-### MKT-BRS-01 – Zertifikats-PR #1544 mergen und Store-Upload nach Freigabe durch Simon
-
-Zertifikats-PR #1544 mergen und den Store-Upload nach Freigabe durch Simon durchführen; ab dem ersten Store-Release greift ADR 0005 — die Production-Pflichten (keine Breaking Changes) deshalb früh kommunizieren. Begründung: Die Nischenlücke BR-Stunden-Software und die BAG-Relevanz für freigestellte BR begründen den P1-Store-Release (Parent `docs/market-analysis/roadmap-empfehlungen.md` §1, `docs/market-analysis/produkte/brstunden.md`).
-Status: offen. Stand 08.12.2026: PR #1544 gemerged (2026-12-08T13:29:27Z), crt verifiziert (SHA-256 `37691582…d9c6`); Kandidat `nc35-rc20261208-01` aus HEAD `c505a90` in DDEV signiert + verifiziert inkl. Negativtest (signiertes Archiv SHA-256 `c6db4a7d…05ca`, 375 Dateien). **Erledigt 2026-12-08:** App-Registrierung `POST /api/v1/apps` HTTP 201, Store-Release 0.4.4 `POST /api/v1/apps/releases` HTTP 201; Store-Seite listet 0.4.4. Ab jetzt Production (ADR 0005). Details: `docs/store-readiness.md`.
-
 ### MKT-BRS-02 – Nischenpositionierung BR-Stundenerfassung dokumentieren
 
 Die Nischenpositionierung von brstunden dokumentieren: keine dedizierte BR-Stunden-Software am Markt, BAG-Relevanz für freigestellte Betriebsratsmitglieder. Begründung: Der Marktscan belegt die echte Lücke gegenüber BR-SaaS (BRbase, humbee) und kostenlosen Gewerkschafts-Tools (Parent `docs/market-analysis/roadmap-empfehlungen.md` §4, `docs/market-analysis/produkte/brstunden.md`).

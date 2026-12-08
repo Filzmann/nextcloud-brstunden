@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Store-Release 0.4.4 live (2026-12-08): Zertifikats-PR #1544 gemerged, App per API registriert (HTTP 201), signierter Kandidat `nc35-rc20261208-01` (SHA-256 `c6db4a7d…05ca`) als v0.4.4 auf GitHub + Store-POST HTTP 201; Store-Seite listet 0.4.4. Ab jetzt Production (ADR 0005). MKT-BRS-01 erledigt.
+
 - Store-Readiness 2026-12-08: Zertifikats-PR #1544 gemerged (13:29:27Z), crt verifiziert; Kandidat `nc35-rc20261208-01` aus HEAD `c505a90` in DDEV signiert und sha512-verifiziert inkl. Negativtest — signiertes Archiv `dist/brstunden-store-nc35-rc20261208-01-signed.tar.gz` (SHA-256 `c6db4a7d…05ca`, 375 Dateien). Verbleibend: App-Registrierung + Store-Upload (Simon). Details in `docs/store-readiness.md`.
 - Store-Readiness: Kandidat `nc35-rc20261207-01` aus HEAD `87ba3a4` gebaut (Gate exit 0, SHA-256 `a0c7a2f7…0935`, signierfertig). Zertifikats-PR #1544: angeforderte Änderungen adressiert (AI-Offenlegung im PR-Template unverändert, DCO grün) — wartet auf Merge; danach crt holen + DDEV-Signierung + Store-Upload (Delivery-Ereignis Simon). Details in `docs/store-readiness.md`.
 - info.xml: Marketing-Positionierung (DSGVO/Self-Hosted/AGPL, Filzmann-Brand) in name/summary/description; l10n-Kataloge synchronisiert.
