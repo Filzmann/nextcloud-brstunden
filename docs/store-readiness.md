@@ -113,3 +113,11 @@ Identität (kein flz-Rebrand). Suite-Einstieg über OrgSuite-Capability inkl.
 - Signierung in DDEV (NC 35.0.3.2) mit `occ integrity:sign-app` (key+crt): signiertes Archiv `dist/brstunden-store-nc35-rc20261208-01-signed.tar.gz`, SHA-256 `c6db4a7d02a115c5343f2b4a99a95dfff47b333d54a728906a1c19c6882a05ca`, 375 Dateien, Evidence `dist/brstunden-store-nc35-rc20261208-01-signed.tar.gz.evidence.json`, signiert 2026-12-08T13:51:43Z (reproduzierbar, SOURCE_DATE_EPOCH=1796663409 = Commit-Epoche).
 - Verifikation: alle 329 Hashes aus `appinfo/signature.json` sha512-match (mismatches=0); Negativtest (Tamper an `appinfo/info.xml`) erkannt (mismatches=1), nach Restore wieder 0. Log: `/home/filzmann/br-compat-gate/work/sign-20261208.log`.
 - Verbleibend (manuell, Simon): App-Registrierung auf apps.nextcloud.com (crt + ID-Signatur aus key), Store-Upload (`POST /api/v1/apps/releases`), Store-Seite + GitHub-Release prüfen. Ab erstem Store-Release: ADR 0005 (Production).
+
+## Stand 2026-12-08 (Registrierung + Store-Release 0.4.4 — LIVE)
+
+- Registrierung `POST /api/v1/apps` (`id` + `certificate` PEM + `signature` = ID-Signatur aus `brstunden.key`): **HTTP 201** am 2026-12-08.
+- Release-POST `POST /api/v1/apps/releases`: **HTTP 201** am 2026-12-08.
+- Download: `https://github.com/Filzmann/nextcloud-brstunden/releases/download/v0.4.4/brstunden-store-nc35-rc20261208-01-signed.tar.gz`, SHA-256 `c6db4a7d02a115c5343f2b4a99a95dfff47b333d54a728906a1c19c6882a05ca`.
+- Store-Seite `https://apps.nextcloud.com/apps/brstunden` listet **0.4.4** (geprüft 2026-12-08).
+- Ab diesem Release: ADR 0005 Production.
