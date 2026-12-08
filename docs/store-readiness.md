@@ -105,3 +105,11 @@ Identität (kein flz-Rebrand). Suite-Einstieg über OrgSuite-Capability inkl.
   sha512-Hashes in `appinfo/signature.json` verifizieren (inkl. Negativtest), als
   `dist/brstunden-store-<label>-signed.tar.gz` repacken. App-Registrierung und
   Store-Upload bleiben menschlich freizugebende Delivery-Ereignisse (Simon).
+
+## Stand 2026-12-08 (Signierung nc35-rc20261208-01)
+
+- Zertifikats-PR nextcloud/app-certificate-requests#1544 **gemerged** 2026-12-08T13:29:27Z. `brstunden.crt` aus upstream master geholt und gegen die lokale Kopie verifiziert (identisch, SHA-256 `37691582aa8263305c4a082e59ba0a9facef729e96ea63f36a3a4cf77f5bd9c6`; CN=brstunden, Issuer NC Code Signing Intermediate, gültig bis 2037-03-15; key↔cert-Pubkey-Match bestanden).
+- Store-Kandidat frisch gebaut aus HEAD `c505a90` (Arbeitsbaum clean): `dist/brstunden-store-nc35-rc20261208-01.tar.gz`, SHA-256 `66d473a24cf5f53fbadcf441428cc05ba0b17a10c8dcab2516004592452ddb72`, Evidence `dist/brstunden-store-nc35-rc20261208-01.evidence.json`.
+- Signierung in DDEV (NC 35.0.3.2) mit `occ integrity:sign-app` (key+crt): signiertes Archiv `dist/brstunden-store-nc35-rc20261208-01-signed.tar.gz`, SHA-256 `c6db4a7d02a115c5343f2b4a99a95dfff47b333d54a728906a1c19c6882a05ca`, 375 Dateien, Evidence `dist/brstunden-store-nc35-rc20261208-01-signed.tar.gz.evidence.json`, signiert 2026-12-08T13:51:43Z (reproduzierbar, SOURCE_DATE_EPOCH=1796663409 = Commit-Epoche).
+- Verifikation: alle 329 Hashes aus `appinfo/signature.json` sha512-match (mismatches=0); Negativtest (Tamper an `appinfo/info.xml`) erkannt (mismatches=1), nach Restore wieder 0. Log: `/home/filzmann/br-compat-gate/work/sign-20261208.log`.
+- Verbleibend (manuell, Simon): App-Registrierung auf apps.nextcloud.com (crt + ID-Signatur aus key), Store-Upload (`POST /api/v1/apps/releases`), Store-Seite + GitHub-Release prüfen. Ab erstem Store-Release: ADR 0005 (Production).
