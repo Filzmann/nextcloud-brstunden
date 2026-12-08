@@ -134,3 +134,7 @@ projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
 | Produktiv- oder Rechtssicherheitsfreigabe | nicht Bestandteil dieses Formulars |
 | Begründung der Gesamtentscheidung | Der frühere Scope wurde abgenommen; die drei neuen Berechtigungsfälle benötigen noch die manuelle Stagingprüfung. |
 | Name / Datum | |
+
+## Staging-Pass 2026-12-08 (DDEV nextcloud-dev, NC 35.0.3.2, nach `occ upgrade`)
+
+- Seite `/index.php/apps/brstunden/` als admin HTTP 200 (curl). PHP-Suite grün. Version 0.4.4 in DDEV.
