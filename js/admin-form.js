@@ -12,13 +12,11 @@
         total_hours: {align: 'right', size: 12}
     }
 
-    async function defaultPdfjsLoader(oc) {
-        const module = await import(oc.linkTo('brstunden', 'js/vendor/pdfjs/pdf.min.mjs'))
-        module.GlobalWorkerOptions.workerSrc = oc.linkTo('brstunden', 'js/vendor/pdfjs/pdf.worker.min.mjs')
-        module.GlobalWorkerOptions.standardFontDataUrl = oc.linkTo('brstunden', 'js/vendor/pdfjs/standard_fonts/')
-        module.GlobalWorkerOptions.cMapUrl = oc.linkTo('brstunden', 'js/vendor/pdfjs/cmaps/')
-        module.GlobalWorkerOptions.cMapPacked = true
-        return module
+    // Der pdfjs-Loader kommt aus dem zentralen Kategorie-A-Bundle
+    // (js/shared/pdfjs-loader.js -> window.OCA.BrStunden.Shared.pdfjs) und lädt
+    // die app-lokale pdfjs-Kopie samt Worker-/Font-/CMap-Konfiguration.
+    async function defaultPdfjsLoader() {
+        return window.OCA.BrStunden.Shared.pdfjs.load()
     }
 
     function create(deps) {

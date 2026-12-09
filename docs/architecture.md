@@ -24,8 +24,9 @@ Retention-Policies und zweckgebundene Sperren.
 
 ## App-lokales Browserbundle
 
-Die zustandslosen Browserbausteine `ApiClient`, `Model`, `Repository` und
-`Notice` aus `flz_shared` 0.1.0 liegen reproduzierbar unter `js/shared` und
+Die zustandslosen Browserbausteine `ApiClient`, `Model`, `Repository`,
+`Notice` und der pdfjs-Loader (`Shared.pdfjs`) aus `flz_shared` 0.3.0 liegen
+reproduzierbar unter `js/shared` und
 werden ausschließlich im app-eigenen Namespace
 `window.OCA.BrStunden.Shared` bereitgestellt. Paketversion und Quellhash stehen
 in `js/shared/flz-shared.lock.json`. Zur Laufzeit lädt BRStunden weder Dateien
@@ -119,8 +120,12 @@ begrenzt (keine `NoAdminRequired`-Attribute; Schreibzugriffe CSRF-geschützt).
 Die Vorschau wird mit `nosniff` und `Content-Security-Policy: sandbox`
 ausgeliefert und im Adminbereich per lokal gebündeltem PDF.js
 (`js/vendor/pdfjs`, gepinnt und im CycloneDX-Inventar
-`resources/third-party-components.cdx.json` erfasst) gerendert. Die zentrale
-Quelle ist das Kategorie-A-Paket `flz_shared/packages/pdfjs` (ADR 0001); die
+`resources/third-party-components.cdx.json` erfasst) gerendert. Das Laden und
+Konfigurieren (Worker-, Font- und CMap-URLs) übernimmt clientseitig der
+zentrale pdfjs-Loader des Kategorie-A-Browser-Bundles
+(`js/shared/pdfjs-loader.js` → `window.OCA.BrStunden.Shared.pdfjs.load()`);
+die zentrale
+Quelle der PDF.js-Dateien ist das Kategorie-A-Paket `flz_shared/packages/pdfjs` (ADR 0001); die
 app-lokale Kopie wird reproduzierbar daraus gebaut
 (`php scripts/build-app-bundle.php --component=pdfjs` in `flz_shared`), und
 der Parent-Scanner erzwingt pro PURL identische Baumhashes über alle Apps. Die

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use OCA\BrStunden\AppInfo\Application;
 
 script(Application::APP_ID, 'admin-settings');
+script('brstunden', 'shared/pdfjs-loader');
 script(Application::APP_ID, 'admin-form');
 style(Application::APP_ID, 'style');
 $assignments = is_array($_['assignments'] ?? null) ? $_['assignments'] : [];

@@ -150,6 +150,15 @@ require('../../js/admin-form.js');
 assert.ok(global.OCA.BrStunden.AdminForm, 'AdminForm module must be exposed');
 assert.strictEqual(typeof domReady, 'function', 'DOMContentLoaded handler must be registered');
 
+// Der zentrale pdfjs-Loader aus dem Kategorie-A-Bundle steht bereit; der
+// App-Code nutzt window.OCA.BrStunden.Shared.pdfjs statt eines lokalen Imports.
+require('../../js/shared/pdfjs-loader.js');
+assert.ok(global.OCA.BrStunden.Shared?.pdfjs?.load, 'Shared.pdfjs.load must be exposed by js/shared/pdfjs-loader.js');
+assert.strictEqual(global.OCA.BrStunden.Shared.pdfjs.assetUrl('pdf.min.mjs'), '/apps/brstunden/js/vendor/pdfjs/pdf.min.mjs');
+const adminFormSource = require('fs').readFileSync(require('path').resolve(__dirname, '../../js/admin-form.js'), 'utf8');
+assert.ok(adminFormSource.includes('window.OCA.BrStunden.Shared.pdfjs.load'), 'admin-form.js must use the shared pdfjs loader');
+assert.ok(!adminFormSource.includes('js/vendor/pdfjs/pdf.min.mjs'), 'admin-form.js must not import pdf.min.mjs locally anymore');
+
 const instance = global.OCA.BrStunden.AdminForm.create({
     document: global.document,
     fetch: fakeFetch,

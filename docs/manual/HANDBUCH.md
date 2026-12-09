@@ -2,6 +2,12 @@
 
 Monatliche Erfassung und Jahresuebersicht von BR-Stunden.
 
+BR-Stunden laeuft DSGVO-konform auf Ihrem eigenen Nextcloud-Server. Es gibt
+keine dedizierte BR-Stunden-Software als On-Prem-Alternative am Markt; die
+Dokumentation der Stunden freigestellter Betriebsratsmitglieder (BAG-relevant)
+bleibt damit in Ihrer Hand — ohne Abo bei externer BR-SaaS und ohne dass
+diese Daten an externe Cloud-Dienste verlassen.
+
 ## Für Anwenderinnen und Anwender
 
 Sie öffnen die App über das App-Menü oben in Nextcloud. Erfasst BR-Stunden je BR-Mitglied und Monat, erzeugt Jahresuebersichten und erinnert am Monatsende an fehlende Eintraege.

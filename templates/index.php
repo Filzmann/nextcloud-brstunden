@@ -1,5 +1,6 @@
 <?php
 script('brstunden', 'shared/api-client');
+script('brstunden', 'shared/pdfjs-loader');
 script('brstunden', 'modules/api');
 script('brstunden', 'shared/model');
 script('brstunden', 'models/hour-entry');
