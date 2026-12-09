@@ -112,9 +112,13 @@ window.OC = {
 };
 
 const context = vm.createContext({
-    document: { getElementById: id => id === 'brs-notice' ? noticeElement : null },
+    document: {
+        documentElement: { dataset: { locale: 'de_DE' }, lang: 'de' },
+        getElementById: id => id === 'brs-notice' ? noticeElement : null,
+    },
     encodeURIComponent,
     Error,
+    Intl,
     JSON,
     Number,
     Object,
@@ -125,6 +129,7 @@ const context = vm.createContext({
 
 for (const relative of [
     'js/shared/api-client.js',
+    'js/shared/l10n.js',
     'js/shared/model.js',
     'js/shared/overlay.js',
     'js/shared/pdfjs-loader.js',
@@ -147,6 +152,9 @@ if (!shared?.api?.ApiClient
     || !shared?.ui?.Overlay
     || !shared?.ui?.AdminAccessOverlay) {
     throw new Error('Das app-lokale Browser-Bundle stellt seine Primitives nicht vollständig isoliert bereit.');
+}
+if (typeof shared?.l10n?.t !== 'function' || shared.l10n.t('Hallo {name}', { name: 'Welt' }) !== 'Hallo Welt') {
+    throw new Error('Das gebündelte l10n-Modul (Paket 0.4.0) übersetzt nicht korrekt.');
 }
 if ('LocalBase' in window) {
     throw new Error('Das app-lokale Browser-Bundle erzeugt weiterhin window.LocalBase.');
