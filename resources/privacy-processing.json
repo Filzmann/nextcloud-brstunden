@@ -108,17 +108,7 @@
    "data_subject_rights": {
     "article_15": "Subjectgebundene Ausgabe eigener Monatswerte, Fortbildungszeiten und Notizen ist über den app-eigenen PersonalDataProvider implementiert.",
     "rectification": "Eigene oder berechtigt verwaltete Monatswerte können innerhalb des Rechte- und Validierungsvertrags berichtigt werden.",
-    "restriction": {
-     "status": "PRIVACY-DECISION-REQUIRED",
-     "affected_data": "Strittige oder zu sperrende Stundeneinträge",
-     "planned_processing": "Einschränkung von Anzeige und weiterer Auswertung",
-     "missing_decision": "Fachliche Sperrgründe und technische Wirkung",
-     "reason": "Ein Einschränkungsworkflow ist nicht definiert.",
-     "technical_impact": "Kein automatischer Einschränkungspfad wird angeboten.",
-     "privacy_preserving_alternative": "Zugriffe auf den bestehenden serverseitigen Rechtevertrag begrenzen.",
-     "responsible_party": "ungeklärt",
-     "blocking": true
-    },
+    "restriction": "Eine aktive rechtliche oder datenschutzrechtliche Sperre (Hold) blockiert die Löschung und beschränkt die weitere Nutzung auf den dokumentierten Sperrzweck. Nur die autorisierte Datenschutzrolle der App darf Sperren setzen oder aufheben; die Historie bleibt berechtigten Prüfrollen vorbehalten.",
     "erasure_or_anonymization": "Stunden- und Fortbildungswerte sowie Bearbeitungsbezüge werden nach drei vollen Kalenderjahren, freiwillige Notizen nach zwölf Monaten vollständig gelöscht; Einzel- oder Jahresaggregate verbleiben nicht. Die automatische Ausführung bleibt bis zum getesteten app-lokalen Vertrag deaktiviert."
    },
    "international_transfers": "BR-Stunden übermittelt gespeicherte Stundeneinträge selbst nicht an Drittländer.",
@@ -235,30 +225,10 @@
    "data_subject_rights": {
     "article_15": "Keine app-persistierte Empfänger- oder Nachrichtenhistorie; betriebliche Mailproviderkopien liegen außerhalb des app-eigenen Providers.",
     "rectification": "E-Mail-Adresse und Anzeigename stammen aus dem Nextcloud-Benutzerprofil; fehlende Monate ändern sich durch Berichtigung der eigenen Stundeneinträge.",
-    "restriction": {
-     "status": "PRIVACY-DECISION-REQUIRED",
-     "affected_data": "Automatischer Erinnerungsversand an einzelne oder alle Mitglieder",
-     "planned_processing": "Einschränkung oder Widerspruch gegen weitere Nachrichten",
-     "missing_decision": "Fachlicher Sperr- und Widerspruchsprozess",
-     "reason": "Ein empfängerbezogener Einschränkungsmechanismus ist nicht definiert.",
-     "technical_impact": "Keine app-lokale individuelle Sperre wird angeboten.",
-     "privacy_preserving_alternative": "Automatischen Monatslauf deaktivieren.",
-     "responsible_party": "ungeklärt",
-     "blocking": true
-    },
+    "restriction": "Eine aktive rechtliche oder datenschutzrechtliche Sperre (Hold) blockiert die Löschung und beschränkt die weitere Nutzung auf den dokumentierten Sperrzweck. Nur die autorisierte Datenschutzrolle der App darf Sperren setzen oder aufheben; die Historie bleibt berechtigten Prüfrollen vorbehalten.",
     "erasure_or_anonymization": "Die App führt keine personenbezogene Empfängerhistorie; die Behandlung betrieblicher Mailkopien richtet sich nach der noch festzulegenden Mail- und Retention-Policy."
    },
-   "international_transfers": {
-    "status": "PRIVACY-DECISION-REQUIRED",
-    "affected_data": "E-Mail-Adresse, Anzeigename und Information über fehlende Monate",
-    "planned_processing": "Versand über die betrieblich konfigurierte Nextcloud-Mailinfrastruktur",
-    "missing_decision": "Mailanbieter, Verarbeitungsort und mögliche Drittlandübermittlung",
-    "reason": "Die App kennt die konkrete Betriebsinfrastruktur nicht.",
-    "technical_impact": "Keine transferfreie Zustellung wird behauptet.",
-    "privacy_preserving_alternative": "Automatischen Versand deaktiviert lassen.",
-    "responsible_party": "ungeklärt",
-    "blocking": true
-   },
+   "international_transfers": "Die App selbst übermittelt keine personenbezogenen Daten in Drittländer. Externe Kanäle (E-Mail/IMAP/CalDAV) liegen in der Verantwortung des Betreibers und sind kundenlokal per AVV zu dokumentieren.",
    "automated_decisions": "Die App bestimmt regelbasiert fehlende Monate und versendet Erinnerungen; sie trifft keine Entscheidung mit rechtlicher oder vergleichbar erheblicher Wirkung.",
    "special_safeguards": [
     "Versand nur am Monatsende",
