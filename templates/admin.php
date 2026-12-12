@@ -64,13 +64,28 @@ $anchorDefaults = [
     <?php endif; ?>
     <form id="brstunden-role-settings">
         <label for="brstunden-role-member"><?php p($roles['member']); ?>
-            <input id="brstunden-role-member" name="role_member" type="text" maxlength="64" required value="<?php p((string)($configuredGroups['member'] ?? '')); ?>">
+            <select id="brstunden-role-member" name="role_member" required>
+                <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
+                <?php foreach (($groupOptions ?? []) as $option): ?>
+                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ((string)($configuredGroups['member'] ?? '') === (string)$option['groupId']): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                <?php endforeach; ?>
+            </select>
         </label>
         <label for="brstunden-role-chair"><?php p($roles['chair']); ?>
-            <input id="brstunden-role-chair" name="role_chair" type="text" maxlength="64" required value="<?php p((string)($configuredGroups['chair'] ?? '')); ?>">
+            <select id="brstunden-role-chair" name="role_chair" required>
+                <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
+                <?php foreach (($groupOptions ?? []) as $option): ?>
+                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ((string)($configuredGroups['chair'] ?? '') === (string)$option['groupId']): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                <?php endforeach; ?>
+            </select>
         </label>
         <label for="brstunden-role-deputy"><?php p($roles['deputy']); ?>
-            <input id="brstunden-role-deputy" name="role_deputy" type="text" maxlength="64" required value="<?php p((string)($configuredGroups['deputy'] ?? '')); ?>">
+            <select id="brstunden-role-deputy" name="role_deputy" required>
+                <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
+                <?php foreach (($groupOptions ?? []) as $option): ?>
+                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ((string)($configuredGroups['deputy'] ?? '') === (string)$option['groupId']): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                <?php endforeach; ?>
+            </select>
         </label>
         <button type="submit" class="primary"><?php p($l->t('Rollen-Gruppen speichern')); ?></button>
         <p id="brstunden-role-status" role="status" aria-live="polite"></p>

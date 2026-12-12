@@ -9,6 +9,7 @@ use OCA\BrStunden\Service\BrGroupsService;
 use OCA\BrStunden\Service\CapabilitySettingsService;
 use OCA\BrStunden\Service\DocumentTemplateSettingsService;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IGroupManager;
 use OCP\Settings\ISettings;
 
 final class Admin implements ISettings {
@@ -16,14 +17,38 @@ final class Admin implements ISettings {
         private CapabilitySettingsService $settings,
         private BrGroupsService $groups,
         private DocumentTemplateSettingsService $documentSettings,
+        private IGroupManager $groupManager,
     ) {}
     public function getForm(): TemplateResponse {
+        $configured = $this->groups->configuredGroups();
         return new TemplateResponse(Application::APP_ID, 'admin', [
             'assignments' => $this->settings->current(),
             'roleSource' => $this->groups->snapshot(),
-            'configuredGroups' => $this->groups->configuredGroups(),
+            'configuredGroups' => $configured,
+            'groupOptions' => $this->groupOptions($configured),
             'documentState' => $this->documentSettings->state(),
         ]);
+    }
+
+    /**
+     * Alle Nextcloud-Gruppen als Combobox-Optionen; gespeicherte, aber nicht mehr
+     * existierende Gruppen bleiben als deaktivierte Option sichtbar.
+     * @param array<string,string> $configured
+     * @return list<array{groupId:string,label:string,exists:bool}>
+     */
+    private function groupOptions(array $configured): array {
+        $options = [];
+        foreach ($this->groupManager->search('', 500, 0) as $group) {
+            $gid = (string)$group->getGID();
+            $options[$gid] = ['groupId' => $gid, 'label' => $gid, 'exists' => true];
+        }
+        ksort($options);
+        foreach ($configured as $gid) {
+            if ($gid !== '' && !isset($options[$gid])) {
+                $options[$gid] = ['groupId' => $gid, 'label' => $gid, 'exists' => false];
+            }
+        }
+        return array_values($options);
     }
     public function getSection(): string { return Application::APP_ID; }
     public function getPriority(): int { return 30; }

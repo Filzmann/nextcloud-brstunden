@@ -23,6 +23,17 @@ foreach ([
 }
 foreach (['member', 'chair', 'deputy'] as $role) {
     if (!str_contains($template, $role)) throw new RuntimeException('Admin settings are missing semantic role ' . $role);
+    // Gruppenzuweisungen in Adminbereichen sind immer Comboboxen (Gruppensuche), nie Freitext.
+    if (preg_match('/<input[^>]*name="role_' . $role . '"[^>]*type="text"/', $template) === 1
+        || preg_match('/<input[^>]*type="text"[^>]*name="role_' . $role . '"/', $template) === 1) {
+        throw new RuntimeException('BR-Rollen-Gruppen müssen als Combobox (select) gestaltet sein, nicht als Freitext: role_' . $role);
+    }
+    if (preg_match('/<select[^>]*name="role_' . $role . '"/', $template) !== 1) {
+        throw new RuntimeException('BR-Rollen-Gruppe fehlt als select-Combobox: role_' . $role);
+    }
+}
+if (!str_contains($template, '$groupOptions')) {
+    throw new RuntimeException('Die Combobox-Optionen müssen serverseitig aus den Nextcloud-Gruppen befüllt werden (groupOptions).');
 }
 if (!str_contains($template, 'type="checkbox"') || !str_contains($template, 'data-capability')) {
     throw new RuntimeException('Capability assignments must use selection controls and never free-text groups.');
