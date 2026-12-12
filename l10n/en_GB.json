@@ -233,6 +233,8 @@
   "rechts": "right",
   "sind vollständig.": "are complete.",
   "zentriert": "centred",
-  "Übersicht lesen": "Read overview"
+  "Übersicht lesen": "Read overview",
+  "Bitte Gruppe wählen …": "Please choose a group …",
+  "Gruppe fehlt in Nextcloud": "Group missing in Nextcloud"
  }
 }
