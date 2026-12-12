@@ -30,7 +30,7 @@ if (!str_contains($application, 'LoadAdditionalEntriesEvent') || !str_contains($
 $listener = $root . '/lib/Listener/StandaloneNavigationListener.php';
 if (!is_file($listener)) throw new RuntimeException('lib/Listener/StandaloneNavigationListener.php fehlt.');
 $listenerSource = (string)file_get_contents($listener);
-if (!str_contains($listenerSource, 'brstunden.page#index') || !str_contains($listenerSource, "'brstunden'")) throw new RuntimeException('Der Standalone-Eintrag muss die eigene App-Route und -ID verwenden.');
+if (!str_contains($listenerSource, 'brstunden.page.index') || !str_contains($listenerSource, "'brstunden'")) throw new RuntimeException('Der Standalone-Eintrag muss die eigene App-Route und -ID verwenden.');
 
 // Migration auf flz_shared 0.5.0: Der Listener ist eine dünne Subklasse des
 // Vendor-SuiteNavigation-Moduls; der app-lokale SuiteMenuGateway ist entfernt.
