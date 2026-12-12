@@ -67,7 +67,7 @@ namespace {
         'id' => 'brstunden',
         'type' => INavigationManager::TYPE_APPS,
         'app' => 'brstunden',
-        'href' => '/route/brstunden.page#index',
+        'href' => '/route/brstunden.page.index',
         'icon' => '/apps/brstunden/img/app.svg',
         'name' => 'BR-Stunden',
         'order' => 90,
@@ -100,6 +100,9 @@ namespace {
     assertSameValue([], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => 'yes', 'menu_apps' => ['br' => []]]])), 'menu_enabled nicht bool ist ungültig: kein eigener Eintrag.');
     assertSameValue([], $run($user, true, null), 'Null-CapabilitiesManager (defensiv) mit aktivem OrgSuite: kein eigener Eintrag.');
 
+    // Regression: NC registriert App-Routen als "app.controller.method" (Punkte, lowercase).
+    // linkToRoute mit "#" wirft RouteNotFoundException und liefert '' — der Menülink wäre klick-tot.
+    assertSameValue(false, str_contains($expectedEntry['href'], '#'), 'Der href-Routenname darf kein "#" enthalten (sonst leerer href in NC 33–35).');
     assertSameValue([$expectedEntry], $run($user, false, $caps([])), 'Ohne OrgSuite muss genau der eigene Menüeintrag registriert werden.');
     assertSameValue([$expectedEntry], $run($user, false, null), 'Ohne OrgSuite muss der Eintrag auch ohne CapabilitiesManager erscheinen.');
     assertSameValue([$expectedEntry], $run($user, true, $caps(['orgsuite' => ['menu_enabled' => false, 'menu_apps' => ['br' => ['brstunden']]]])), 'Deaktiviertes Suite-Menü muss den eigenen Eintrag freigeben.');

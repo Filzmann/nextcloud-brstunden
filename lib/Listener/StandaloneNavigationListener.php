@@ -47,7 +47,7 @@ final class StandaloneNavigationListener extends SuiteStandaloneNavigationListen
                 'id' => self::APP_ID,
                 'type' => INavigationManager::TYPE_APPS,
                 'app' => self::APP_ID,
-                'href' => $url->linkToRoute('brstunden.page#index'),
+                'href' => $url->linkToRoute('brstunden.page.index'),
                 'icon' => $url->imagePath(self::APP_ID, 'app.svg'),
                 'name' => $l10n->t('BR-Stunden'),
                 'order' => self::ORDER,
