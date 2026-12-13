@@ -11,6 +11,7 @@ return [
         ['name' => 'api#reminderPreview', 'url' => '/api/reminders/preview', 'verb' => 'GET'],
         ['name' => 'capabilitySettings#update', 'url' => '/api/capability-settings', 'verb' => 'PUT'],
         ['name' => 'roleSettings#update', 'url' => '/api/role-settings', 'verb' => 'PUT'],
+        ['name' => 'localeSettings#update', 'url' => '/api/locale-settings', 'verb' => 'PUT'],
         ['name' => 'documentSettings#state', 'url' => '/api/document-settings', 'verb' => 'GET'],
         ['name' => 'documentSettings#saveDraft', 'url' => '/api/document-settings', 'verb' => 'PUT'],
         ['name' => 'documentSettings#approve', 'url' => '/api/document-settings/approve', 'verb' => 'POST'],

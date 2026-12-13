@@ -8,6 +8,7 @@ use OCA\BrStunden\AppInfo\Application;
 use OCA\BrStunden\Service\BrGroupsService;
 use OCA\BrStunden\Service\CapabilitySettingsService;
 use OCA\BrStunden\Service\DocumentTemplateSettingsService;
+use OCA\BrStunden\Service\LocaleService;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IGroupManager;
 use OCP\Settings\ISettings;
@@ -17,6 +18,7 @@ final class Admin implements ISettings {
         private CapabilitySettingsService $settings,
         private BrGroupsService $groups,
         private DocumentTemplateSettingsService $documentSettings,
+        private LocaleService $locale,
         private IGroupManager $groupManager,
     ) {}
     public function getForm(): TemplateResponse {
@@ -27,6 +29,9 @@ final class Admin implements ISettings {
             'configuredGroups' => $configured,
             'groupOptions' => $this->groupOptions($configured),
             'documentState' => $this->documentSettings->state(),
+            'outputLocale' => $this->locale->outputLocale(),
+            'configuredLocale' => $this->locale->configuredLocale(),
+            'supportedLocales' => LocaleService::SUPPORTED_LOCALES,
         ]);
     }
 

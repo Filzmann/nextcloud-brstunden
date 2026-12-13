@@ -52,16 +52,16 @@ ist davon getrennt und ersetzt keinen RC-Nachweis.
 
 ### BRS-L10N – Oberfläche, Reminder, E-Mail und PDF lokalisieren
 
-Status seit 17. September 2026: Die Umsetzung beginnt erst nach allen höher
-priorisierten Roadmap-Aufgaben und einer erneuten ausdrücklichen Freigabe des
-Root-Vorhabens `ZM-06`. Neue Funktionen und Codeänderungen berücksichtigen
-die spätere Lokalisierbarkeit an den jeweils berührten Stellen, lösen aber
-keine flächige Umstellung oder Übersetzungsimplementierung aus.
-
-Bei der späteren Umsetzung werden Datumsnamen locale-fähig; ISO-Daten,
-Monatsnummern, Minutenwerte, API-Schlüssel und Fachwerte bleiben
-sprachneutral. Die persönliche oder organisationsweite Ausgabelocale wird
-app-lokal entschieden und für Abrechnungen reproduzierbar gespeichert.
+Erledigt (ZM-06 für brstunden freigegeben): Neuer `LocaleService`
+(app-lokale Ausgabelocale `output_locale` im Admin, Vorrang vor der
+System-Locale, Fallback de-DE; intl-basierte Monats-/Datumsnamen mit
+deutschem Fallback), locale-fähige Monats-/Datumslabels in
+`CalendarService`/`PayrollPdfService`, Reminder-Mail und alle PDF-Texte
+über `t()` lokalisiert. ISO-Daten, Monatsnummern, Minutenwerte,
+API-Schlüssel und Fachwerte bleiben sprachneutral. Die Ausgabelocale wird
+app-lokal im Admin entschieden und reproduzierbar im Dokument-Template
+(`outputLocale`) gespeichert. Kataloge `l10n/{de,de_DE,en,en_GB}.{json,js}`
+vollständig (L10nCatalogContractTest).
 
 ## Marktanalyse 2026-12-06 (Quelle: Parent docs/market-analysis/, siehe roadmap-empfehlungen.md, produkte/brstunden.md, review-2026-12-06.md)
 

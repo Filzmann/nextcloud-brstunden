@@ -68,10 +68,15 @@ final class DocumentTemplateSettingsService {
         private IConfig $systemConfig,
         private ?FormTemplateStorage $formStorage = null,
         private ?PdfParser $pdfParser = null,
+        private ?LocaleService $locale = null,
     ) {}
 
-    /** Ausgabelocale aus den Nextcloud-Systemeinstellungen (config.php 'locale'), Fallback de-DE. */
+    /**
+     * Ausgabelocale für Abrechnungen: app-lokale Wahl (Admin) hat Vorrang,
+     * sonst Nextcloud-System-Locale (config.php 'locale'), Fallback de-DE.
+     */
     public function outputLocale(): string {
+        if ($this->locale !== null) return $this->locale->outputLocale();
         $locale = trim($this->systemConfig->getSystemValueString('locale', ''));
         return $locale !== '' ? $locale : self::FALLBACK_LOCALE;
     }

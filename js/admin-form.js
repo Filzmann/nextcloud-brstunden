@@ -52,6 +52,10 @@
         const setStatus = (message) => { if (els.status) els.status.textContent = message }
         const setUploadStatus = (message) => { if (els.uploadStatus) els.uploadStatus.textContent = message }
 
+        // true, wenn ein gerade beendeter Rahmen-Zug den nachfolgenden click-Event unterdrücken soll
+        let suppressClick = false
+        const DRAG_THRESHOLD_PX = 4
+
         function anchorRow(field) {
             return els.table ? els.table.querySelector(`tr[data-anchor-field="${field}"]`) : null
         }
@@ -191,21 +195,16 @@
                     markerLayer.className = 'brs-form-markers'
                     wrapper.appendChild(markerLayer)
                     els.pages.appendChild(wrapper)
+                    bindPagePointer(wrapper, pageNum, viewport, markerLayer)
                     wrapper.addEventListener('click', (event) => {
+                        if (suppressClick) {
+                            suppressClick = false
+                            return
+                        }
                         const rect = wrapper.getBoundingClientRect()
                         const point = viewport.convertToPdfPoint(event.clientX - rect.left, event.clientY - rect.top)
                         const field = els.activeField ? String(els.activeField.value) : state.activeField
-                        const defaults = FIELD_DEFAULTS[field] || {align: 'left', size: 12}
-                        const row = anchorRow(field)
-                        const sizeInput = row ? row.querySelector('[name="anchor-size"]') : null
-                        const alignInput = row ? row.querySelector('[name="anchor-align"]') : null
-                        setAnchor(field, {
-                            page: pageNum,
-                            x: Math.round(point[0] * 10) / 10,
-                            y: Math.round(point[1] * 10) / 10,
-                            size: sizeInput && Number.isFinite(Number(sizeInput.value)) ? Number(sizeInput.value) : defaults.size,
-                            align: alignInput ? String(alignInput.value) : defaults.align
-                        })
+                        setAnchorForPoint(field, pageNum, point)
                         setStatus(translate('brstunden', 'Markierung gesetzt:') + ' ' + field + ' @ ' + pageNum)
                     })
                     await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise
@@ -236,6 +235,125 @@
                     layer.appendChild(marker)
                 }
             }
+        }
+
+        function setAnchorForPoint(field, pageNum, point) {
+            const defaults = FIELD_DEFAULTS[field] || {align: 'left', size: 12}
+            const row = anchorRow(field)
+            const sizeInput = row ? row.querySelector('[name="anchor-size"]') : null
+            const alignInput = row ? row.querySelector('[name="anchor-align"]') : null
+            setAnchor(field, {
+                page: pageNum,
+                x: Math.round(point[0] * 10) / 10,
+                y: Math.round(point[1] * 10) / 10,
+                size: sizeInput && Number.isFinite(Number(sizeInput.value)) ? Number(sizeInput.value) : defaults.size,
+                align: alignInput ? String(alignInput.value) : defaults.align
+            })
+        }
+
+        function closeFieldPicker() {
+            if (!els.pages) return
+            for (const wrapper of els.pages.querySelectorAll('.brs-form-page')) {
+                for (const selector of ['.brs-form-picker', '.brs-form-rect']) {
+                    for (const el of wrapper.querySelectorAll(selector)) {
+                        if (el.parentNode) el.parentNode.removeChild(el)
+                    }
+                }
+            }
+        }
+
+        // Optische Feldzuordnung: Rahmen um die Eintragsstelle ziehen, danach
+        // auswählen, welcher Wert dort eingetragen werden soll (Elster/Lexware-artig).
+        function showFieldPicker(wrapper, pageNum, point) {
+            closeFieldPicker()
+            const picker = doc.createElement('div')
+            picker.className = 'brs-form-picker'
+            picker.setAttribute('role', 'group')
+            picker.setAttribute('aria-label', translate('brstunden', 'Wert für die markierte Stelle wählen'))
+            const label = doc.createElement('label')
+            label.textContent = translate('brstunden', 'Welcher Wert soll an dieser Stelle eingetragen werden?')
+            const select = doc.createElement('select')
+            for (const field of Object.keys(FIELD_DEFAULTS)) {
+                const option = doc.createElement('option')
+                option.value = field
+                option.textContent = field
+                select.appendChild(option)
+            }
+            select.value = els.activeField ? String(els.activeField.value) : state.activeField
+            const apply = doc.createElement('button')
+            apply.type = 'button'
+            apply.className = 'primary'
+            apply.textContent = translate('brstunden', 'Übernehmen')
+            const cancel = doc.createElement('button')
+            cancel.type = 'button'
+            cancel.textContent = translate('brstunden', 'Verwerfen')
+            picker.appendChild(label)
+            picker.appendChild(select)
+            picker.appendChild(apply)
+            picker.appendChild(cancel)
+            wrapper.appendChild(picker)
+            if (typeof select.focus === 'function') select.focus()
+            apply.addEventListener('click', () => {
+                const field = String(select.value)
+                setAnchorForPoint(field, pageNum, point)
+                setStatus(translate('brstunden', 'Markierung gesetzt:') + ' ' + field + ' @ ' + pageNum)
+                closeFieldPicker()
+            })
+            cancel.addEventListener('click', () => closeFieldPicker())
+        }
+
+        function bindPagePointer(wrapper, pageNum, viewport, markerLayer) {
+            let drag = null
+            wrapper.addEventListener('pointerdown', (event) => {
+                if (event.button !== undefined && event.button !== 0) return
+                const rect = wrapper.getBoundingClientRect()
+                drag = {
+                    startX: event.clientX - rect.left,
+                    startY: event.clientY - rect.top,
+                    currentX: event.clientX - rect.left,
+                    currentY: event.clientY - rect.top,
+                    moved: false,
+                    rectEl: null,
+                }
+            })
+            wrapper.addEventListener('pointermove', (event) => {
+                if (!drag) return
+                const rect = wrapper.getBoundingClientRect()
+                drag.currentX = event.clientX - rect.left
+                drag.currentY = event.clientY - rect.top
+                const left = Math.min(drag.startX, drag.currentX)
+                const top = Math.min(drag.startY, drag.currentY)
+                const width = Math.abs(drag.currentX - drag.startX)
+                const height = Math.abs(drag.currentY - drag.startY)
+                if (width < DRAG_THRESHOLD_PX && height < DRAG_THRESHOLD_PX) return
+                drag.moved = true
+                if (!drag.rectEl) {
+                    drag.rectEl = doc.createElement('div')
+                    drag.rectEl.className = 'brs-form-rect'
+                    markerLayer.appendChild(drag.rectEl)
+                }
+                drag.rectEl.style.left = left + 'px'
+                drag.rectEl.style.top = top + 'px'
+                drag.rectEl.style.width = width + 'px'
+                drag.rectEl.style.height = height + 'px'
+            })
+            wrapper.addEventListener('pointerup', (event) => {
+                if (!drag) return
+                const rect = wrapper.getBoundingClientRect()
+                const startX = drag.startX
+                const startY = drag.startY
+                const endX = event.clientX - rect.left
+                const endY = event.clientY - rect.top
+                const moved = drag.moved || Math.abs(endX - startX) >= DRAG_THRESHOLD_PX || Math.abs(endY - startY) >= DRAG_THRESHOLD_PX
+                const rectEl = drag.rectEl
+                drag = null
+                if (!moved) return
+                suppressClick = true
+                if (rectEl && rectEl.parentNode) rectEl.parentNode.removeChild(rectEl)
+                // Linke untere Ecke des gezogenen Rahmens in PDF-Punkte (Ursprung links unten).
+                const point = viewport.convertToPdfPoint(Math.min(startX, endX), Math.max(startY, endY))
+                showFieldPicker(wrapper, pageNum, point)
+            })
         }
 
         function bindRowEvents() {

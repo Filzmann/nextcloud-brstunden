@@ -35,6 +35,21 @@ namespace {
     assertSameValue('text', $initial['approved']['headerMode'], 'The bundled default must render a plain text header, not an organization-specific image.');
     assertSameValue(null, $initial['draft'], 'A fresh installation must not invent an unapproved draft.');
 
+    // App-lokale Ausgabelocale (ZM-06) hat Vorrang vor der System-Locale.
+    $localeConfig = new class implements IAppConfig {
+        public array $values = ['brstunden' => ['output_locale' => 'en-GB']];
+        public function getValueString(string $appId, string $key, string $default = ''): string { return $this->values[$appId][$key] ?? $default; }
+        public function setValueString(string $appId, string $key, string $value): void { $this->values[$appId][$key] = $value; }
+    };
+    $localeService = new \OCA\BrStunden\Service\LocaleService($localeConfig, new class implements \OCP\IConfig {
+        public function getSystemValueString(string $key, string $default = ''): string { return $key === 'locale' ? 'de-DE' : $default; }
+    });
+    $localizedSettings = new DocumentTemplateSettingsService($config, new class implements \OCP\IConfig {
+        public function getSystemValueString(string $key, string $default = ''): string { return $key === 'locale' ? 'de-DE' : $default; }
+    }, null, null, $localeService);
+    assertSameValue('en-GB', $localizedSettings->outputLocale(), 'Die app-lokale Ausgabelocale muss Vorrang vor der System-Locale haben.');
+    assertSameValue('en-GB', $localizedSettings->state()['approved']['outputLocale'], 'Die gewählte Ausgabelocale muss reproduzierbar im Dokument-Template gespeichert werden.');
+
     $draftInput = [
         'organizationName' => 'Beispiel Organisation e.V.',
         'organizationAddress' => "Musterweg 4\n12345 Beispielstadt",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\BrStunden\Permission;
 
+use OCA\BrStunden\Service\BrGroupsService;
 use OCA\BrStunden\Service\CapabilitySettingsService;
 use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionCondition;
 use OCA\FlzPermissionMatrix\PublicApi\V1\PermissionProvider;
@@ -56,7 +57,13 @@ final class BrStundenPermissionProvider implements PermissionProvider {
     private function condition(array $roles, array $groups, bool $selfScoped): PermissionCondition {
         $conditions = [];
         foreach ($roles as $role) {
-            if (isset($groups[$role])) $conditions[] = PermissionCondition::group($groups[$role]);
+            // Die Rolle Vorsitz umfasst die Stellvertretung (Stv. wird wie Vorsitz gewertet).
+            $roleGroups = $role === BrGroupsService::ROLE_CHAIR
+                ? array_filter([$groups[BrGroupsService::ROLE_CHAIR] ?? null, $groups[BrGroupsService::ROLE_DEPUTY] ?? null])
+                : (isset($groups[$role]) ? [$groups[$role]] : []);
+            foreach ($roleGroups as $groupId) {
+                $conditions[] = PermissionCondition::group((string)$groupId);
+            }
         }
         $roleCondition = count($conditions) === 1 ? $conditions[0] : PermissionCondition::any($conditions);
         return $selfScoped ? PermissionCondition::all([$roleCondition, PermissionCondition::self()]) : $roleCondition;

@@ -140,12 +140,14 @@ Rechte- oder Administrationsgrenze neu bewertet.
 
 ## Rechte
 
-Die semantischen Rollen `member`, `chair` und `deputy` sind app-lokal und
-unabhängig: Die Administration ordnet jeder Rolle im nativen Adminbereich
-eine vorhandene Nextcloud-Gruppe zu (`br_role_groups` in der eigenen
-AppConfig). BRStunden speichert davon getrennt je Fachberechtigung die
-zugeordneten Rollen; beliebige Gruppen-IDs außerhalb dieser Zuordnung und
-Freitexteingaben sind unzulässig.
+Die semantischen Gruppenrollen `member`, `chair` und `deputy` sind app-lokal
+und unabhängig: Die Administration ordnet jeder Rolle im nativen Adminbereich
+als Combobox eine vorhandene Nextcloud-Gruppe zu (`br_role_groups` in der
+eigenen AppConfig). Die Rechteunterscheidung kennt nur die Berechtigungsrollen
+`member` und `chair`; die Stellvertretung (`deputy`) wird serverseitig wie der
+Vorsitz gewertet (`BrGroupsService::groupIdsForRole`). BRStunden speichert davon
+getrennt je Fachberechtigung die zugeordneten Berechtigungsrollen; beliebige
+Gruppen-IDs außerhalb dieser Zuordnung und Freitexteingaben sind unzulässig.
 
 Auflösung Rolle → Gruppe (in dieser Reihenfolge):
 
@@ -166,8 +168,8 @@ Der Standard ist:
 
 - Jahresübersicht lesen, eigene Stunden verwalten und eigene Abrechnung
   exportieren: alle BR-Mitglieder;
-- fremde Abrechnung exportieren und Reminder-Vorschau lesen: Vorsitz und
-  Stellvertretung;
+- fremde Abrechnung exportieren und Reminder-Vorschau lesen: Vorsitz
+  (die Stellvertretung wird wie der Vorsitz gewertet);
 - fremde Stunden korrigieren: keine Rolle, also standardmäßig deaktiviert.
 
 Eigenrechte werden zusätzlich durch den Self-Scope begrenzt. Fremdzugriffe

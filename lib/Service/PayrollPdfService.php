@@ -102,8 +102,8 @@ class PayrollPdfService {
                 $anchors[] = $anchor + ['field' => $field];
             }
         }
-        $monthLabel = $this->calendar->monthLabel($entry->month) . ' ' . $entry->year;
-        $today = $this->calendar->today()->format('d.m.Y');
+        $monthLabel = $this->calendar->monthYearLabel($entry->month, $entry->year);
+        $today = $this->calendar->formatDate($this->calendar->today());
         $issuePlace = trim((string)($template['issuePlace'] ?? ''));
         $values = [
             'member_name' => (string)($member['displayName'] ?: $member['uid']),
@@ -140,13 +140,13 @@ class PayrollPdfService {
             }
         }
 
-        $monthLabel = $this->calendar->monthLabel($entry->month) . ' ' . $entry->year;
+        $monthLabel = $this->calendar->monthYearLabel($entry->month, $entry->year);
         $name = (string)($member['displayName'] ?: $member['uid']);
         $memberAddress = $this->members->addressForUser((string)$member['uid']);
         $brHours = $this->formatHours($entry->minutes);
         $fobiHours = $this->formatHours($entry->fobiMinutes);
         $totalHours = $this->formatHours($entry->minutes + $entry->fobiMinutes);
-        $today = $this->calendar->today()->format('d.m.Y');
+        $today = $this->calendar->formatDate($this->calendar->today());
         $values = [
             'organization_name' => (string)$template['organizationName'],
             'organization_address' => str_replace("\n", ', ', (string)$template['organizationAddress']),
@@ -190,14 +190,14 @@ class PayrollPdfService {
         $commands[] = $this->line(478, 597, 540, 597);
         $commands[] = $this->line(478, 595, 540, 595);
 
-        $commands[] = $this->text(188, 554, 'davon freigestellt', 12);
+        $commands[] = $this->text(188, 554, $this->t('davon freigestellt'), 12);
         $commands[] = $this->rect(343, 544, 80, 20);
-        $commands[] = $this->text(188, 524, 'Mehrarbeitsstunden', 12);
+        $commands[] = $this->text(188, 524, $this->t('Mehrarbeitsstunden'), 12);
         $commands[] = $this->rect(343, 514, 80, 20);
 
-        $commands[] = $this->text(43, 455, 'Fortbildungen', 17, true);
+        $commands[] = $this->text(43, 455, $this->t('Fortbildungen'), 17, true);
         $commands[] = $this->line(43, 423, 313, 423);
-        $commands[] = $this->text(326, 426, 'FoBi-Stunden', 12);
+        $commands[] = $this->text(326, 426, $this->t('FoBi-Stunden'), 12);
         $commands[] = $this->line(395, 423, 462, 423);
         $commands[] = $this->line(395, 421, 462, 421);
         $commands[] = $this->textRight(458, 429, $fobiHours, 12);
@@ -205,7 +205,7 @@ class PayrollPdfService {
         $commands[] = $this->line(477, 421, 542, 421);
 
         $commands[] = $this->line(43, 395, 316, 395);
-        $commands[] = $this->text(331, 398, 'Stunden', 12);
+        $commands[] = $this->text(331, 398, $this->t('Stunden'), 12);
         $commands[] = $this->line(395, 395, 462, 395);
         $commands[] = $this->line(395, 393, 462, 393);
         $commands[] = $this->line(477, 395, 542, 395);
@@ -217,9 +217,9 @@ class PayrollPdfService {
         $commands[] = $this->textRight(458, 370, $fobiHours, 12);
         $commands[] = $this->line(477, 364, 542, 364);
 
-        $commands[] = $this->text(43, 304, 'Sonstiges', 17, true);
+        $commands[] = $this->text(43, 304, $this->t('Sonstiges'), 17, true);
         $commands[] = $this->line(43, 272, 316, 272);
-        $commands[] = $this->text(331, 276, 'Stunden', 12);
+        $commands[] = $this->text(331, 276, $this->t('Stunden'), 12);
         $commands[] = $this->line(477, 272, 542, 272);
 
         $commands[] = $this->text(43, 211, $this->t('Stunden insgesamt'), 17, true);
@@ -233,7 +233,7 @@ class PayrollPdfService {
                 $commands[] = $this->text(64, 132 - ($offset * 11), $line, 8);
             }
         }
-        $commands[] = $this->text(64, 74, 'Unterschrift', 12);
+        $commands[] = $this->text(64, 74, $this->t('Unterschrift'), 12);
         $commands[] = $this->text(43, 30, sprintf('Vorlage v%d / %s', $template['version'], $template['outputLocale']), 7);
 
         return $this->pdf(implode("\n", $commands) . "\n", $headerPath);

@@ -15,6 +15,12 @@ $roles = [
     'chair' => 'BR-Vorsitz',
     'deputy' => 'Stellvertretender BR-Vorsitz',
 ];
+// Die Rechteunterscheidung kennt nur Mitglied und Vorsitz; die
+// Stellvertretung wird wie der Vorsitz gewertet.
+$permissionRoles = [
+    'member' => 'BR-Mitglied',
+    'chair' => 'BR-Vorsitz (inkl. Stellvertretung)',
+];
 $capabilities = [
     'hours.overview.read' => ['Jahresübersicht lesen', 'Zeigt die Stundenübersicht aller BR-Mitglieder.'],
     'hours.entry.manage-own' => ['Eigene Stunden verwalten', 'Erlaubt das Anlegen, Ändern und Löschen eigener Monatswerte.'],
@@ -31,6 +37,9 @@ $allowedPlaceholders = is_array($documentState['allowedPlaceholders'] ?? null) ?
 $formState = is_array($documentState['form'] ?? null) ? $documentState['form'] : [];
 $formAnchors = is_array($formState['anchors'] ?? null) ? $formState['anchors'] : [];
 $configuredGroups = is_array($_['configuredGroups'] ?? null) ? $_['configuredGroups'] : [];
+$outputLocale = (string)($_['outputLocale'] ?? 'de-DE');
+$configuredLocale = (string)($_['configuredLocale'] ?? '');
+$supportedLocales = is_array($_['supportedLocales'] ?? null) && $_['supportedLocales'] !== [] ? $_['supportedLocales'] : ['de-DE', 'en-GB', 'en-US'];
 $formMode = ($formState['mode'] ?? 'builtin') === 'custom-pdf' ? 'custom-pdf' : 'builtin';
 $anchorFields = is_array($formState['fields'] ?? null) && $formState['fields'] !== [] ? $formState['fields'] : ['member_name', 'member_address', 'month_label', 'issue_date', 'br_hours', 'fobi_hours', 'total_hours'];
 $anchorRequired = is_array($formState['required'] ?? null) ? $formState['required'] : [];
@@ -79,7 +88,7 @@ $anchorDefaults = [
                 <?php endforeach; ?>
             </select>
         </label>
-        <label for="brstunden-role-deputy"><?php p($roles['deputy']); ?>
+        <label for="brstunden-role-deputy"><?php p($roles['deputy']); ?> (<?php p($l->t('wie Vorsitz')); ?>)
             <select id="brstunden-role-deputy" name="role_deputy" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
@@ -94,14 +103,14 @@ $anchorDefaults = [
 
 <section id="brstunden-admin" class="section brs-admin" aria-labelledby="brstunden-admin-heading">
     <h2 id="brstunden-admin-heading"><?php p($l->t('BR-Stunden: Berechtigungen')); ?></h2>
-    <p><?php p($l->t('Ordne die sechs Fachberechtigungen ausschließlich den kanonischen BR-Rollen zu. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die Gruppen-IDs der Rollen werden app-lokal in dieser App gespeichert (siehe BR-Rollen-Gruppen oben).')); ?></p>
+    <p><?php p($l->t('Ordne die sechs Fachberechtigungen den BR-Rollen Mitglied und Vorsitz zu. Die Stellvertretung wird wie der Vorsitz gewertet. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die Gruppen-IDs der Rollen werden app-lokal in dieser App gespeichert (siehe BR-Rollen-Gruppen oben).')); ?></p>
     <form id="brstunden-capability-settings">
         <div class="brs-table-wrap">
             <table class="brs-matrix">
                 <caption><?php p($l->t('Berechtigungsmatrix')); ?></caption>
                 <thead><tr>
                     <th scope="col"><?php p($l->t('Berechtigung')); ?></th>
-                    <?php foreach ($roles as $role => $roleLabel): ?>
+                    <?php foreach ($permissionRoles as $role => $roleLabel): ?>
                         <th scope="col"><?php p($roleLabel); ?></th>
                     <?php endforeach; ?>
                 </tr></thead>
@@ -110,7 +119,7 @@ $anchorDefaults = [
                     <?php $selected = is_array($assignments[$capability] ?? null) ? $assignments[$capability] : []; ?>
                     <tr data-capability="<?php p($capability); ?>">
                         <th scope="row"><?php p($label); ?> <small><?php p($description); ?></small></th>
-                        <?php foreach ($roles as $role => $roleLabel): ?>
+                        <?php foreach ($permissionRoles as $role => $roleLabel): ?>
                             <td><label>
                                 <input type="checkbox" name="<?php p($capability); ?>[]" value="<?php p($role); ?>" <?php if (in_array($role, $selected, true)): ?>checked<?php endif; ?> aria-label="<?php p($l->t('%1$s: %2$s', [$label, $roleLabel])); ?>">
                                 <?php p($roleLabel); ?>
@@ -161,6 +170,19 @@ $anchorDefaults = [
         <p id="brstunden-document-status" role="status" aria-live="polite"></p>
     </form>
 
+    <form id="brstunden-locale-settings">
+        <label for="brstunden-output-locale"><?php p($l->t('Ausgabelocale für Abrechnungen, Reminder und Datumsangaben')); ?>
+            <select id="brstunden-output-locale" name="output_locale">
+                <option value="" <?php if ($configuredLocale === ''): ?>selected<?php endif; ?>><?php p($l->t('System übernehmen')); ?> (<?php p($outputLocale); ?>)</option>
+                <?php foreach ($supportedLocales as $locale): ?>
+                    <option value="<?php p((string)$locale); ?>" <?php if ($configuredLocale === (string)$locale): ?>selected<?php endif; ?>><?php p((string)$locale); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button type="submit" class="primary"><?php p($l->t('Ausgabelocale speichern')); ?></button>
+        <p id="brstunden-locale-status" role="status" aria-live="polite"></p>
+    </form>
+
     <section class="brs-document-preview" aria-labelledby="brstunden-document-preview-heading">
         <h3 id="brstunden-document-preview-heading"><?php p($l->t('Vorschau mit synthetischen Beispieldaten')); ?></h3>
         <p><strong id="brstunden-preview-organization"></strong></p>
@@ -189,7 +211,7 @@ $anchorDefaults = [
         </div>
         <div id="brstunden-form-preview" class="brs-form-preview" <?php if ($formMode !== 'custom-pdf'): ?>hidden<?php endif; ?>>
             <h3><?php p($l->t('Vorschau: Eintragsstellen markieren')); ?></h3>
-            <p><?php p($l->t('Wähle ein Feld und klicke in die Vorschau, um die Eintragsstelle zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante.')); ?></p>
+            <p><?php p($l->t('Ziehe in der Vorschau einen Rahmen um die Stelle, an die ein Wert eingetragen werden soll, und wähle dann das Feld aus. Alternativ klicke in die Vorschau, um die Stelle für das aktive Feld zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante.')); ?></p>
             <label for="brstunden-form-active-field"><?php p($l->t('Aktives Feld')); ?></label>
             <select id="brstunden-form-active-field">
                 <?php foreach ($anchorFields as $field): ?>

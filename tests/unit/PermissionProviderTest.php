@@ -54,8 +54,8 @@ namespace {
     assertSameValue('all', $byPermission['hours.entry.manage-own']->condition->operator, 'Eigene Einträge benötigen Mitgliedschaft UND Selbstbezug.');
     assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.entry.manage-own']->condition->children), 'Der Selbstbezug darf die Mitgliedschaft nicht ersetzen.');
     assertSameValue('all', $byPermission['hours.payroll.export-own']->condition->operator, 'Own payroll export must retain self scope.');
-    assertSameValue('any', $byPermission['hours.payroll.export-foreign']->condition->operator, 'Foreign payroll export must accept chair or deputy.');
-    assertSameValue(['br-chair', 'br-deputy'], array_map(static fn($condition): ?string => $condition->groupId, $byPermission['hours.payroll.export-foreign']->condition->children), 'Foreign payroll export must use canonical role identities.');
+    assertSameValue('any', $byPermission['hours.payroll.export-foreign']->condition->operator, 'Foreign payroll export must accept the chair role including the deputy group.');
+    assertSameValue(['br-chair', 'br-deputy'], array_map(static fn($condition): ?string => $condition->groupId, $byPermission['hours.payroll.export-foreign']->condition->children), 'A chair assignment must cover the chair and deputy groups because deputy is treated as chair.');
     assertSameValue('deny', $byPermission['hours.entry.manage-foreign']->effect, 'BS5 must be explicitly inactive by default.');
     assertSameValue('authenticated', $byPermission['hours.entry.manage-foreign']->condition->operator, 'Inactive BS5 must not invent a group grant.');
     foreach ($rules as $rule) {

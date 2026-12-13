@@ -18,7 +18,10 @@ function makeElement(tag = 'div') {
         className: '',
         width: 0,
         height: 0,
-        appendChild(child) { this.children.push(child); return child; },
+        appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+        removeChild(child) { this.children = this.children.filter((c) => c !== child); child.parentNode = null; return child; },
+        remove() { if (this.parentNode) this.parentNode.removeChild(this); },
+        focus() {},
         addEventListener(type, listener) { (this.listeners[type] = this.listeners[type] || []).push(listener); },
         dispatch(type, event) { for (const l of this.listeners[type] || []) l(event || {}); },
         querySelector(selector) { return this.querySelectorAll(selector)[0] || null; },
@@ -185,9 +188,41 @@ assert.strictEqual(instance.payload().formMode, 'custom-pdf');
     assert.strictEqual(row.querySelector('[name="anchor-x"]').value, '100');
     assert.strictEqual(row.querySelector('[name="anchor-y"]').value, '641.9');
 
+    // 2b. Rahmen ziehen: pointerdown -> pointermove -> pointerup mit Bewegung
+    // öffnet die Feld-Auswahl; die linke untere Ecke des Rahmens wird in PDF-Punkte umgerechnet.
+    wrapper.dispatch('pointerdown', {clientX: 50, clientY: 100, button: 0});
+    wrapper.dispatch('pointermove', {clientX: 150, clientY: 260});
+    wrapper.dispatch('pointerup', {clientX: 150, clientY: 260});
+    const picker = wrapper.children.find((c) => String(c.className).split(' ').includes('brs-form-picker'));
+    assert.ok(picker, 'Dragging a rectangle must open the field picker');
+    const pickerSelect = picker.children.find((c) => c.tagName === 'SELECT');
+    assert.ok(pickerSelect, 'The field picker must contain a field select');
+    pickerSelect.value = 'month_label';
+    const applyButton = picker.children.find((c) => c.tagName === 'BUTTON' && String(c.className).includes('primary'));
+    applyButton.dispatch('click');
+    assert.deepStrictEqual(instance.state.anchors.month_label, {page: 1, x: 50, y: 581.9, size: 12, align: 'left'}, 'The rectangle bottom-left corner must become the anchor in PDF points');
+    assert.strictEqual(instance.payload().anchors.month_label.page, 1);
+    assert.ok(!wrapper.children.some((c) => String(c.className).split(' ').includes('brs-form-picker')), 'The picker must close after applying');
+    // Ein Drag darf nicht zusätzlich den Klick-Punkt setzen.
+    wrapper.dispatch('click', {clientX: 150, clientY: 260});
+    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 100, y: 641.9, size: 12, align: 'right'}, 'A finished drag must not trigger the plain click anchor');
+
+    // 2c. Rahmen ziehen und verwerfen: kein Anker, kein Picker
+    wrapper.dispatch('pointerdown', {clientX: 10, clientY: 10, button: 0});
+    wrapper.dispatch('pointermove', {clientX: 90, clientY: 90});
+    wrapper.dispatch('pointerup', {clientX: 90, clientY: 90});
+    const picker2 = wrapper.children.find((c) => String(c.className).split(' ').includes('brs-form-picker'));
+    assert.ok(picker2, 'Second drag must open the picker again');
+    const cancelButton = picker2.children.find((c) => c.tagName === 'BUTTON' && !String(c.className).includes('primary'));
+    cancelButton.dispatch('click');
+    assert.strictEqual(instance.state.anchors.total_hours, undefined, 'Discarding the picker must not set an anchor');
+    assert.ok(!wrapper.children.some((c) => String(c.className).split(' ').includes('brs-form-picker')), 'The picker must close after discarding');
+
     // 3. Markierung entfernen
     instance.removeAnchor('br_hours');
     assert.strictEqual(instance.payload().anchors.br_hours, undefined);
+    instance.removeAnchor('month_label');
+    assert.strictEqual(instance.payload().anchors.month_label, undefined);
 
     // 4. Numerische Nachbearbeitung über die Tabellenzeile
     row.querySelector('[name="anchor-x"]').value = '300';

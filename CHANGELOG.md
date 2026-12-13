@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Rechteunterscheidung auf Mitglied und Vorsitz reduziert: Die Stellvertretung wird wie der Vorsitz gewertet (`BrGroupsService::groupIdsForRole`, `CapabilitySettingsService` bildet gespeicherte `deputy`-Zuordnungen auf `chair` ab). Admin-Berechtigungsmatrix zeigt nur noch die Spalten Mitglied und Vorsitz; die drei BR-Rollen-Gruppen bleiben in der Gruppenzuordnung erhalten. PDF-Formular: Eintragsstellen werden optisch per Drag-Rahmen in der Vorschau markiert und danach das Feld ausgewählt (zusätzlich zum bisherigen Klick und zur Koordinatentabelle).
+- BRS-L10N (ZM-06) umgesetzt: locale-fähige Monats-/Datumsnamen über neuen `LocaleService` (intl mit deutschem Fallback), Reminder-Mail und PDF-Texte vollständig über `t()` lokalisiert, app-lokale Ausgabelocale im Admin wählbar (`PUT /api/locale-settings`) und reproduzierbar im Dokument-Template gespeichert. Kataloge synchronisiert.
+
 - Store-Release 0.4.4 live (2026-12-08): Zertifikats-PR #1544 gemerged, App per API registriert (HTTP 201), signierter Kandidat `nc35-rc20261208-01` (SHA-256 `c6db4a7d…05ca`) als v0.4.4 auf GitHub + Store-POST HTTP 201; Store-Seite listet 0.4.4. Ab jetzt Production (ADR 0005). MKT-BRS-01 erledigt.
 
 - Store-Readiness 2026-12-08: Zertifikats-PR #1544 gemerged (13:29:27Z), crt verifiziert; Kandidat `nc35-rc20261208-01` aus HEAD `c505a90` in DDEV signiert und sha512-verifiziert inkl. Negativtest — signiertes Archiv `dist/brstunden-store-nc35-rc20261208-01-signed.tar.gz` (SHA-256 `c6db4a7d…05ca`, 375 Dateien). Verbleibend: App-Registrierung + Store-Upload (Simon). Details in `docs/store-readiness.md`.

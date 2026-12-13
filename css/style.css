@@ -334,6 +334,34 @@
     white-space: nowrap;
 }
 
+.brs-form-rect {
+    position: absolute;
+    border: 2px dashed var(--color-primary-element);
+    background: rgba(0, 108, 184, 0.12);
+    pointer-events: none;
+}
+
+.brs-form-picker {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100% - 16px);
+    padding: 8px;
+    border: 1px solid var(--color-border-dark);
+    border-radius: var(--border-radius);
+    background: var(--color-main-background);
+    box-shadow: var(--box-shadow);
+}
+
+.brs-form-picker label {
+    font-weight: bold;
+}
+
 .brs-anchor-table input[type='number'] {
     width: 90px;
 }

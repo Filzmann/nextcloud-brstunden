@@ -24,9 +24,9 @@ Enthalten:
 - Reminder-Laeufe werden pro Jahr/Monat markiert, damit Monatsend-Mails nicht mehrfach versendet werden.
 - BR-Mitglieder verwalten standardmäßig nur eigene Einträge; das getrennte
   Recht zur Fremdkorrektur ist vorhanden und standardmäßig deaktiviert.
-- BR-Mitglieder exportieren die eigene PDF-Abrechnung; Vorsitz und
-  Stellvertretung dürfen standardmäßig zusätzlich Abrechnungen anderer
-  BR-Mitglieder erzeugen und die Reminder-Vorschau lesen.
+- BR-Mitglieder exportieren die eigene PDF-Abrechnung; der Vorsitz (die
+  Stellvertretung wird wie der Vorsitz gewertet) darf standardmäßig zusätzlich
+  Abrechnungen anderer BR-Mitglieder erzeugen und die Reminder-Vorschau lesen.
 - Die sechs Fachberechtigungen werden im nativen Nextcloud-Adminbereich über
   Auswahlfelder den semantischen BR-Rollen zugeordnet. Die Rollen-Gruppen
   werden dort ebenfalls app-lokal gepflegt; technische Gruppen-IDs werden

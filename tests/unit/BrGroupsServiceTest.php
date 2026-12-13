@@ -84,6 +84,9 @@ namespace {
     assertSameValue('BR-Vorsitz', $localService->groupIdForRole(BrGroupsService::ROLE_CHAIR), 'Chair role must resolve to the configured group.');
     assertSameValue('BR-Stellvertretung', $localService->groupIdForRole(BrGroupsService::ROLE_DEPUTY), 'Deputy role must resolve to the configured group.');
     assertSameValue(['BR-Mitglieder', 'BR-Vorsitz', 'BR-Stellvertretung'], $localService->requiredGroups(), 'All three configured groups must be listed.');
+    assertSameValue(['BR-Mitglieder'], $localService->groupIdsForRole(BrGroupsService::ROLE_MEMBER), 'The member permission role must map to exactly the member group.');
+    assertSameValue(['BR-Vorsitz', 'BR-Stellvertretung'], $localService->groupIdsForRole(BrGroupsService::ROLE_CHAIR), 'The chair permission role must also cover the deputy group (deputy is treated as chair).');
+    assertSameValue([], $localService->groupIdsForRole('unknown-role'), 'An unknown permission role must map to no group.');
     assertSameValue('BR-Mitglieder', $localService->memberGroupName(), 'memberGroupName must return the configured member group.');
     assertSameValue($validGroups, $localService->configuredGroups(), 'The admin form must see the stored raw role-to-group mapping.');
 

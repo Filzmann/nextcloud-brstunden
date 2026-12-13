@@ -32,14 +32,22 @@ gesperrt — sofern nicht bereits BR-Identitätsgruppen in der zentralen
 Organisationsdefinition (`flz_organization`) hinterlegt sind; diese werden
 automatisch übernommen, bis Sie hier eine app-lokale Zuordnung speichern.
 Anschließend ordnen Sie unter „Berechtigungen“ die sechs Fachberechtigungen
-den BR-Rollen zu. Die Berechtigungsmatrix-App (`flz_permission_matrix`) ist
-optional und zeigt diese Rechte nur an.
+den Berechtigungsrollen „BR-Mitglied“ und „BR-Vorsitz“ zu — die Stellvertretung
+wird wie der Vorsitz gewertet. Die Berechtigungsmatrix-App
+(`flz_permission_matrix`) ist optional und zeigt diese Rechte nur an.
+
+Unter „Ausgabelocale“ stellen Sie die Sprache für Abrechnungen, Reminder und
+Datumsangaben ein („System übernehmen“ oder eine der angebotenen Locales wie
+de-DE, en-GB, en-US). Die gewählte Locale wird reproduzierbar in der
+freigegebenen Dokumentvorlage gespeichert.
 
 Im Admin-Bereich der App werden die organisationsbezogenen Stammdaten der
 Abrechnung gepflegt. Optional kann dort statt des integrierten Standardformulars
-ein eigenes PDF-Formular hochgeladen werden: Nach dem Upload markieren Sie in
-der Vorschau pro Feld (Name, Monat, BR-Stunden, Fortbildungsstunden, Gesamt)
-die Stelle, an die der Wert eingetragen wird. Gespeichert wird der Entwurf,
-freigegeben wird er separat; erst die freigegebene Version erzeugt Abrechnungen.
+ein eigenes PDF-Formular hochgeladen werden: Nach dem Upload ziehen Sie in der
+Vorschau einen Rahmen um die Stelle, an die ein Wert eingetragen werden soll,
+und wählen dann das Feld aus (Name, Monat, BR-Stunden, Fortbildungsstunden,
+Gesamt); alternativ klicken Sie in die Vorschau oder tragen die Koordinaten in
+der Tabelle ein. Gespeichert wird der Entwurf, freigegeben wird er separat;
+erst die freigegebene Version erzeugt Abrechnungen.
 
 Alle Screenshots in diesem Handbuch zeigen ausschließlich synthetische Demo-Daten.

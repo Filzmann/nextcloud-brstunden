@@ -138,3 +138,12 @@ projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
 ## Staging-Pass 2026-12-08 (DDEV nextcloud-dev, NC 35.0.3.2, nach `occ upgrade`)
 
 - Seite `/index.php/apps/brstunden/` als admin HTTP 200 (curl). PHP-Suite grün. Version 0.4.4 in DDEV.
+
+## Staging-Pass 2026-12-13 (DDEV nextcloud-dev, NC 35.0.3.2, Arbeitsstand mit Rollen- und L10N-Änderungen)
+
+- `occ status`: installed, needsDbUpgrade false. `occ app:list`: brstunden 0.4.4 enabled; neue Dateien (`LocaleService`, `LocaleSettingsController`) in `custom_apps/brstunden` vorhanden.
+- Assets über HTTPS: `js/admin-form.js`, `js/admin-settings.js` → 200 `text/javascript`; `css/style.css` → 200 `text/css`.
+- `GET /apps/brstunden/` ohne Login → 401 (korrekt). `/status.php` → 200.
+- **Blocker:** `GET /login` → HTTP 500; `data/nextcloud.log` meldet „Allowed memory size of 1073741824 bytes exhausted“ (Request used 1018 MB of 1024M) bei Login-Requests. Browser-Smoke (`scripts/browser-ddev-smoke.sh`, flz-smoke/br-demo-1) daher nicht durchführbar; Admin-Oberfläche (Drag-Rahmen, Ausgabelocale, 2-Spalten-Matrix) visuell **nicht geprüft**. Ursache vermutlich Web-PHP memory_limit (CLI: -1); Erhöhung in der DDEV-Konfiguration ist zustandsändernd und wartet auf Freigabe.
+- Lokal grün: `php tests/run.php`, `node tests/run-js.mjs`, `node --check` alle JS, L10nCatalogContractTest (229 Keys), Parent `check-ui-consistency-contract.sh`, `check-js-runtime-coverage --repo brstunden --base HEAD`, `check-app-manuals` (brstunden OK).
+- Offen: Reminder-/PDF-/Locale-Verhalten auf laufender Instanz (Browser/API mit Login) nach Behebung des Memory-Limits.

@@ -26,12 +26,20 @@ class CapabilitySettingsService {
         self::ENTRY_MANAGE_FOREIGN => 'permission_roles_entry_manage_foreign',
     ];
 
+    /**
+     * Semantische Rollen der Rechteunterscheidung: nur Mitglied und Vorsitz.
+     * Die Stellvertretung wird wie der Vorsitz gewertet und ist deshalb kein
+     * eigener Berechtigungswert; gespeicherte deputy-Zuordnungen werden auf
+     * chair abgebildet.
+     */
+    public const PERMISSION_ROLES = [BrGroupsService::ROLE_MEMBER, BrGroupsService::ROLE_CHAIR];
+
     public const DEFAULTS = [
         self::OVERVIEW_READ => [BrGroupsService::ROLE_MEMBER],
         self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
         self::PAYROLL_EXPORT_OWN => [BrGroupsService::ROLE_MEMBER],
-        self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY],
-        self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY],
+        self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],
+        self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR],
         self::ENTRY_MANAGE_FOREIGN => [],
     ];
 
@@ -90,13 +98,18 @@ class CapabilitySettingsService {
     private function normalizeRoles(array $roles): array {
         $normalized = [];
         foreach ($roles as $role) {
-            if (!is_string($role) || !in_array($role, BrGroupsService::ROLES, true)) {
-                throw new DomainException('Berechtigungen dürfen nur den BR-Rollen Mitglied, Vorsitz oder Stellvertretung zugeordnet werden.');
+            if (!is_string($role)) {
+                throw new DomainException('Berechtigungen dürfen nur den BR-Rollen Mitglied oder Vorsitz zugeordnet werden.');
+            }
+            // Die Stellvertretung wird wie der Vorsitz gewertet.
+            if ($role === BrGroupsService::ROLE_DEPUTY) $role = BrGroupsService::ROLE_CHAIR;
+            if (!in_array($role, self::PERMISSION_ROLES, true)) {
+                throw new DomainException('Berechtigungen dürfen nur den BR-Rollen Mitglied oder Vorsitz zugeordnet werden.');
             }
             $normalized[$role] = true;
         }
         $result = array_keys($normalized);
-        usort($result, static fn(string $left, string $right): int => array_search($left, BrGroupsService::ROLES, true) <=> array_search($right, BrGroupsService::ROLES, true));
+        usort($result, static fn(string $left, string $right): int => array_search($left, self::PERMISSION_ROLES, true) <=> array_search($right, self::PERMISSION_ROLES, true));
         return $result;
     }
 
