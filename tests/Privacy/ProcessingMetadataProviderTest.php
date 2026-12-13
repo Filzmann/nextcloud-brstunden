@@ -9,7 +9,8 @@ namespace OCP\AppFramework {
 namespace OCP\AppFramework\Bootstrap {
     interface IBootContext {}
     interface IBootstrap {}
-    interface IRegistrationContext {}
+    interface IRegistrationContext {
+    public function registerCapability(string $capability): void;}
 }
 
 namespace OCP\EventDispatcher {

@@ -30,6 +30,7 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
+        $context->registerCapability(\OCA\BrStunden\Capability\ProductFamilyCapability::class);
         // Optionale Provider-Verträge: Event-Klassen werden nur als String
         // registriert; ohne die jeweilige Kategorie-B-App feuert das Event nie.
         $context->registerEventListener(RegisterPersonalDataProvidersEvent::class, BrStundenPrivacyProviderListener::class);
