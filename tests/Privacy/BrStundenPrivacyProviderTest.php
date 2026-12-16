@@ -30,8 +30,8 @@ namespace {
 
     $entries = new HourEntryRepository();
     $entries->items = [
-        ['id'=>1, 'user_id'=>'self', 'entry_year'=>2026, 'entry_month'=>7, 'minutes'=>120, 'fobi_minutes'=>30, 'note'=>'Vorbereitung mit Kollegin', 'updated_by_uid'=>'self', 'created_at'=>new DateTimeImmutable('2026-07-31'), 'updated_at'=>new DateTimeImmutable('2026-08-01')],
-        ['id'=>2, 'user_id'=>'other-person', 'entry_year'=>2026, 'entry_month'=>6, 'minutes'=>600, 'fobi_minutes'=>60, 'note'=>'Fremde vertrauliche Notiz', 'updated_by_uid'=>'self', 'created_at'=>'2026-06-30', 'updated_at'=>'2026-07-01'],
+        ['id'=>1, 'user_id'=>'self', 'entry_year'=>2026, 'entry_month'=>7, 'minutes'=>120, 'released_minutes'=>45, 'fobi_minutes'=>30, 'note'=>'Vorbereitung mit Kollegin', 'updated_by_uid'=>'self', 'created_at'=>new DateTimeImmutable('2026-07-31'), 'updated_at'=>new DateTimeImmutable('2026-08-01')],
+        ['id'=>2, 'user_id'=>'other-person', 'entry_year'=>2026, 'entry_month'=>6, 'minutes'=>600, 'released_minutes'=>225, 'fobi_minutes'=>60, 'note'=>'Fremde vertrauliche Notiz', 'updated_by_uid'=>'self', 'created_at'=>'2026-06-30', 'updated_at'=>'2026-07-01'],
         ['id'=>3, 'user_id'=>'other-person', 'entry_year'=>2026, 'entry_month'=>5, 'minutes'=>300, 'fobi_minutes'=>0, 'note'=>'Noch eine fremde Notiz', 'updated_by_uid'=>'other-person', 'created_at'=>'2026-05-31', 'updated_at'=>'2026-06-01'],
     ];
     $provider = new BrStundenPersonalDataProvider($entries);
@@ -53,12 +53,12 @@ namespace {
     $activity = array_values(array_filter($payload, static fn(array $item): bool => $item['categoryId'] === 'hour_entry_activity'))[0] ?? null;
     if ($own === null || $activity === null) throw new RuntimeException('Eigener Stundensatz und Bearbeitungsnachweis werden nicht getrennt ausgewiesen.');
     $ownJson = json_encode($own, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-    foreach (['Juli 2026', '2 Stunden', '0,5 Stunden', 'Vorbereitung mit Kollegin'] as $expected) {
+    foreach (['davon freigestellt', '0,75 Stunden', 'Juli 2026', '2 Stunden', '0,5 Stunden', 'Vorbereitung mit Kollegin'] as $expected) {
         if (!str_contains($ownJson, $expected)) throw new RuntimeException("Eigene Stundenangabe fehlt: {$expected}");
     }
     if (!str_contains((string)$own['thirdPartyContentNotice'], 'andere Personen')) throw new RuntimeException('Die freie eigene Notiz ist nicht als möglicher Drittpersoneninhalt gekennzeichnet.');
     $activityJson = json_encode($activity, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-    foreach (['other-person', '600', '60', 'Fremde vertrauliche Notiz'] as $forbidden) {
+    foreach (['other-person', 'davon freigestellt', '3,75', '225', '600', '60', 'Fremde vertrauliche Notiz'] as $forbidden) {
         if (str_contains($activityJson, $forbidden)) throw new RuntimeException("Bearbeitungsnachweis verrät fremde Daten: {$forbidden}");
     }
     if (!str_contains($activityJson, 'Juni 2026')) throw new RuntimeException('Bearbeitungsnachweis verliert den erforderlichen zeitlichen Kontext.');

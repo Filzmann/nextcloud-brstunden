@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitBrStundenFlzShared943db994c208095a
+class ComposerStaticInitBrStundenFlzShared6cac284518226491
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -34,6 +34,7 @@ class ComposerStaticInitBrStundenFlzShared943db994c208095a
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Controller\\ApiResponder' => __DIR__ . '/../..' . '/src/Controller/ApiResponder.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => __DIR__ . '/../..' . '/src/Model/ModelApiTrait.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => __DIR__ . '/../..' . '/src/Service/BrRoleGroupDetector.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\DemoAccountProvisioningService' => __DIR__ . '/../..' . '/src/Service/DemoAccountProvisioningService.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\GroupProvisioningService' => __DIR__ . '/../..' . '/src/Service/GroupProvisioningService.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => __DIR__ . '/../..' . '/src/SuiteNavigation/StandaloneNavigationListener.php',
@@ -43,9 +44,9 @@ class ComposerStaticInitBrStundenFlzShared943db994c208095a
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitBrStundenFlzShared943db994c208095a::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitBrStundenFlzShared943db994c208095a::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitBrStundenFlzShared943db994c208095a::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitBrStundenFlzShared6cac284518226491::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitBrStundenFlzShared6cac284518226491::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitBrStundenFlzShared6cac284518226491::$classMap;
 
         }, null, ClassLoader::class);
     }

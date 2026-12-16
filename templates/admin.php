@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use OCA\BrStunden\AppInfo\Application;
+use OCA\BrStunden\Pdf\PdfOverlayRenderer;
+use OCA\BrStunden\Service\DocumentTemplateSettingsService;
 
 script(Application::APP_ID, 'admin-settings');
 script('brstunden', 'shared/pdfjs-loader');
@@ -22,7 +24,8 @@ $permissionRoles = [
     'chair' => 'BR-Vorsitz (inkl. Stellvertretung)',
 ];
 $capabilities = [
-    'hours.overview.read' => ['Jahresübersicht lesen', 'Zeigt die Stundenübersicht aller BR-Mitglieder.'],
+    'hours.overview.read-own' => ['Eigene Zeile sehen', 'Zeigt die eigene Zeile in der Jahresübersicht.'],
+    'hours.overview.read' => ['Fremde Zeilen sehen', 'Zeigt die Zeilen aller anderen BR-Mitglieder in der Jahresübersicht.'],
     'hours.entry.manage-own' => ['Eigene Stunden verwalten', 'Erlaubt das Anlegen, Ändern und Löschen eigener Monatswerte.'],
     'hours.payroll.export-own' => ['Eigene Abrechnung exportieren', 'Erzeugt die eigene monatliche PDF-Abrechnung.'],
     'hours.payroll.export-foreign' => ['Fremde Abrechnung exportieren', 'Erzeugt eine PDF-Abrechnung für ein anderes BR-Mitglied.'],
@@ -37,29 +40,36 @@ $allowedPlaceholders = is_array($documentState['allowedPlaceholders'] ?? null) ?
 $formState = is_array($documentState['form'] ?? null) ? $documentState['form'] : [];
 $formAnchors = is_array($formState['anchors'] ?? null) ? $formState['anchors'] : [];
 $configuredGroups = is_array($_['configuredGroups'] ?? null) ? $_['configuredGroups'] : [];
+$detectedGroups = is_array($_['detectedGroups'] ?? null) ? $_['detectedGroups'] : [];
+$preselect = static function (string $role, string $gid) use ($configuredGroups, $detectedGroups): bool {
+    $configured = (string)($configuredGroups[$role] ?? '');
+    if ($configured !== '') return $configured === $gid;
+    return (string)($detectedGroups[$role] ?? '') === $gid;
+};
 $outputLocale = (string)($_['outputLocale'] ?? 'de-DE');
 $configuredLocale = (string)($_['configuredLocale'] ?? '');
 $supportedLocales = is_array($_['supportedLocales'] ?? null) && $_['supportedLocales'] !== [] ? $_['supportedLocales'] : ['de-DE', 'en-GB', 'en-US'];
 $formMode = ($formState['mode'] ?? 'builtin') === 'custom-pdf' ? 'custom-pdf' : 'builtin';
-$anchorFields = is_array($formState['fields'] ?? null) && $formState['fields'] !== [] ? $formState['fields'] : ['member_name', 'member_address', 'month_label', 'issue_date', 'br_hours', 'fobi_hours', 'total_hours'];
+$anchorFields = is_array($formState['fields'] ?? null) && $formState['fields'] !== [] ? $formState['fields'] : DocumentTemplateSettingsService::ANCHOR_FIELDS;
 $anchorRequired = is_array($formState['required'] ?? null) ? $formState['required'] : [];
-$anchorLabels = [
-    'member_name' => 'Name, Vorname',
-    'member_address' => 'Adresse',
-    'month_label' => 'Monat',
-    'issue_date' => 'Ausstellungsort und -datum',
-    'br_hours' => 'BR-Stunden',
-    'fobi_hours' => 'Fortbildungsstunden',
-    'total_hours' => 'Stunden insgesamt',
-];
+$anchorLabels = DocumentTemplateSettingsService::ANCHOR_LABELS;
 $anchorDefaults = [
+    'member_last_name' => ['align' => 'left', 'size' => 12],
+    'member_first_name' => ['align' => 'left', 'size' => 12],
     'member_name' => ['align' => 'left', 'size' => 12],
     'member_address' => ['align' => 'left', 'size' => 11],
     'month_label' => ['align' => 'left', 'size' => 12],
+    'issue_place' => ['align' => 'left', 'size' => 12],
     'issue_date' => ['align' => 'left', 'size' => 12],
+    'organization_name' => ['align' => 'left', 'size' => 12],
+    'organization_address' => ['align' => 'left', 'size' => 11],
+    'intro_text' => ['align' => 'left', 'size' => 10],
+    'footer_text' => ['align' => 'left', 'size' => 10],
     'br_hours' => ['align' => 'right', 'size' => 12],
+    'released_hours' => ['align' => 'right', 'size' => 12],
     'fobi_hours' => ['align' => 'right', 'size' => 12],
     'total_hours' => ['align' => 'right', 'size' => 12],
+    'signature' => ['align' => 'left', 'size' => 12],
 ];
 ?>
 <section id="brstunden-role-admin" class="section brs-admin" aria-labelledby="brstunden-role-heading">
@@ -71,12 +81,13 @@ $anchorDefaults = [
     <?php if (($source['status'] ?? '') !== 'VALID'): ?>
         <p role="alert"><?php p((string)($source['warning'] ?? 'Die BR-Rollen-Gruppen sind nicht konfiguriert.')); ?> <?php p($l->t('Bis zur Behebung bleiben Fachzugriffe gesperrt.')); ?></p>
     <?php endif; ?>
+    <p class="brs-hint"><?php p($l->t('Vorhandene passende Gruppen (z. B. „Betriebsrat*“) werden automatisch erkannt und vorausgewählt, damit keine Duplikate entstehen.')); ?></p>
     <form id="brstunden-role-settings">
         <label for="brstunden-role-member"><?php p($roles['member']); ?>
             <select id="brstunden-role-member" name="role_member" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
-                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ((string)($configuredGroups['member'] ?? '') === (string)$option['groupId']): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ($preselect('member', (string)$option['groupId'])): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -84,7 +95,7 @@ $anchorDefaults = [
             <select id="brstunden-role-chair" name="role_chair" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
-                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ((string)($configuredGroups['chair'] ?? '') === (string)$option['groupId']): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ($preselect('chair', (string)$option['groupId'])): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -92,7 +103,7 @@ $anchorDefaults = [
             <select id="brstunden-role-deputy" name="role_deputy" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
-                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ((string)($configuredGroups['deputy'] ?? '') === (string)$option['groupId']): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ($preselect('deputy', (string)$option['groupId'])): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -103,7 +114,7 @@ $anchorDefaults = [
 
 <section id="brstunden-admin" class="section brs-admin" aria-labelledby="brstunden-admin-heading">
     <h2 id="brstunden-admin-heading"><?php p($l->t('BR-Stunden: Berechtigungen')); ?></h2>
-    <p><?php p($l->t('Ordne die sechs Fachberechtigungen den BR-Rollen Mitglied und Vorsitz zu. Die Stellvertretung wird wie der Vorsitz gewertet. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die Gruppen-IDs der Rollen werden app-lokal in dieser App gespeichert (siehe BR-Rollen-Gruppen oben).')); ?></p>
+    <p><?php p($l->t('Ordne die sieben Fachberechtigungen den BR-Rollen Mitglied und Vorsitz zu. Die Stellvertretung wird wie der Vorsitz gewertet. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die Gruppen-IDs der Rollen werden app-lokal in dieser App gespeichert (siehe BR-Rollen-Gruppen oben).')); ?></p>
     <form id="brstunden-capability-settings">
         <div class="brs-table-wrap">
             <table class="brs-matrix">
@@ -152,16 +163,16 @@ $anchorDefaults = [
                 <input name="issuePlace" type="text" maxlength="120" required value="<?php p((string)($editedDocument['issuePlace'] ?? '')); ?>">
             </label>
             <label class="brs-document-wide">Organisationsanschrift
-                <textarea name="organizationAddress" maxlength="500" rows="3" required><?php p((string)($editedDocument['organizationAddress'] ?? '')); ?></textarea>
+                <textarea name="organizationAddress" maxlength="500" rows="2" required><?php p((string)($editedDocument['organizationAddress'] ?? '')); ?></textarea>
             </label>
-            <label class="brs-document-wide">Optionaler Einleitungstext
-                <textarea name="introText" maxlength="800" rows="3"><?php p((string)($editedDocument['introText'] ?? '')); ?></textarea>
+            <label>Optionaler Einleitungstext
+                <textarea name="introText" maxlength="800" rows="2"><?php p((string)($editedDocument['introText'] ?? '')); ?></textarea>
             </label>
-            <label class="brs-document-wide"><?php p($l->t('Optionaler Fußtext')); ?>
-                <textarea name="footerText" maxlength="800" rows="3"><?php p((string)($editedDocument['footerText'] ?? '')); ?></textarea>
+            <label><?php p($l->t('Optionaler Fußtext')); ?>
+                <textarea name="footerText" maxlength="800" rows="2"><?php p((string)($editedDocument['footerText'] ?? '')); ?></textarea>
             </label>
         </div>
-        <p><?php p($l->t('Zulässige, nicht ausführbare Platzhalter:')); ?> <?php p(implode(', ', array_map(static fn(string $name): string => '{{' . $name . '}}', $allowedPlaceholders))); ?></p>
+        <p class="brs-document-hint"><?php p($l->t('Zulässige, nicht ausführbare Platzhalter:')); ?> <?php p(implode(', ', array_map(static fn(string $name): string => '{{' . $name . '}}', $allowedPlaceholders))); ?></p>
         <div class="brs-document-actions">
             <button type="button" id="brstunden-document-preview"><?php p($l->t('Vorschau aktualisieren')); ?></button>
             <button type="submit" class="primary"><?php p($l->t('Entwurf speichern')); ?></button>
@@ -194,7 +205,7 @@ $anchorDefaults = [
     </section>
 </section>
 
-<section class="section brs-admin" aria-labelledby="brstunden-form-heading">
+<section class="section brs-admin brs-admin-wide" aria-labelledby="brstunden-form-heading">
     <h2 id="brstunden-form-heading"><?php p($l->t('Eigenes PDF-Formular')); ?></h2>
     <p><?php p($l->t('Optional kann statt des integrierten Standardformulars ein eigenes PDF-Formular verwendet werden. Lade es hoch und markiere pro Feld die Stelle, an die der Wert eingetragen wird.')); ?></p>
     <form id="brstunden-form-settings">
@@ -211,50 +222,81 @@ $anchorDefaults = [
         </div>
         <div id="brstunden-form-preview" class="brs-form-preview" <?php if ($formMode !== 'custom-pdf'): ?>hidden<?php endif; ?>>
             <h3><?php p($l->t('Vorschau: Eintragsstellen markieren')); ?></h3>
-            <p><?php p($l->t('Ziehe in der Vorschau einen Rahmen um die Stelle, an die ein Wert eingetragen werden soll, und wähle dann das Feld aus. Alternativ klicke in die Vorschau, um die Stelle für das aktive Feld zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante.')); ?></p>
+            <p><?php p($l->t('Ziehe einen Rahmen um die Eintragsstelle. Wähle anschließend das Feld und bestätige mit „Übernehmen“. Die Rahmen zeigen Beispieltexte.')); ?></p>
+            <p><?php p($l->t('Ziehe die Markierung zum Verschieben oder die Ecke zum Ändern der Größe. Klicke auf die Markierung, um in der Spalte rechts vom Dokument Schriftart und Schriftgröße zu ändern oder die Markierung zu entfernen.')); ?></p>
+            <p id="brstunden-form-status" role="status" aria-live="polite"></p>
             <label for="brstunden-form-active-field"><?php p($l->t('Aktives Feld')); ?></label>
             <select id="brstunden-form-active-field">
                 <?php foreach ($anchorFields as $field): ?>
                     <option value="<?php p($field); ?>"><?php p($l->t($anchorLabels[$field] ?? $field)); ?><?php if (in_array($field, $anchorRequired, true)): ?> *<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
-            <div id="brstunden-form-pages" class="brs-form-pages"></div>
+            <div class="brs-form-workbench">
+                <div id="brstunden-form-pages" class="brs-form-pages"></div>
+                <aside id="brstunden-form-sidepanel" class="brs-form-sidepanel" aria-labelledby="brstunden-form-sidepanel-heading" hidden>
+                    <h4 id="brstunden-form-sidepanel-heading"><?php p($l->t('Markierung bearbeiten')); ?></h4>
+                    <p id="brstunden-form-sidepanel-field" class="brs-form-sidepanel-field"></p>
+                    <label for="brstunden-marker-font"><?php p($l->t('Schriftart')); ?></label>
+                    <select id="brstunden-marker-font">
+                        <?php foreach (PdfOverlayRenderer::FONTS as $font): ?>
+                            <option value="<?php p($font); ?>"><?php p($font); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <label for="brstunden-marker-size"><?php p($l->t('Schriftgröße')); ?></label>
+                    <input id="brstunden-marker-size" type="number" min="<?php p((string)PdfOverlayRenderer::MIN_FONT_SIZE); ?>" max="<?php p((string)PdfOverlayRenderer::MAX_FONT_SIZE); ?>" step="1" value="12">
+                    <button type="button" id="brstunden-marker-remove" class="brs-anchor-remove"><?php p($l->t('Markierung entfernen')); ?></button>
+                    <p class="brs-form-sidepanel-hint"><?php p($l->t('Die Rahmen in der Vorschau zeigen Beispieltexte. Die Optionen gelten für die ausgewählte Markierung.')); ?></p>
+                </aside>
+            </div>
         </div>
-        <div class="brs-table-wrap">
-            <table class="brs-anchor-table" id="brstunden-anchor-table">
-                <caption><?php p($l->t('Markierungen (* = Pflichtfeld)')); ?></caption>
-                <thead><tr>
-                    <th scope="col"><?php p($l->t('Feld')); ?></th>
-                    <th scope="col"><?php p($l->t('Seite')); ?></th>
-                    <th scope="col">x (pt)</th>
-                    <th scope="col">y (pt)</th>
-                    <th scope="col"><?php p($l->t('Schriftgröße')); ?></th>
-                    <th scope="col"><?php p($l->t('Ausrichtung')); ?></th>
-                    <th scope="col"><?php p($l->t('Aktionen')); ?></th>
-                </tr></thead>
-                <tbody>
-                <?php foreach ($anchorFields as $field): ?>
-                    <?php $anchor = is_array($formAnchors[$field] ?? null) ? $formAnchors[$field] : null; ?>
-                    <?php $defaults = $anchorDefaults[$field] ?? ['align' => 'left', 'size' => 12]; ?>
-                    <tr data-anchor-field="<?php p($field); ?>">
-                        <th scope="row"><?php p($l->t($anchorLabels[$field] ?? $field)); ?><?php if (in_array($field, $anchorRequired, true)): ?> *<?php endif; ?></th>
-                        <td><input type="number" name="anchor-page" min="1" step="1" value="<?php p((string)($anchor['page'] ?? 1)); ?>" aria-label="<?php p($l->t('Seite für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
-                        <td><input type="number" name="anchor-x" min="0" step="0.1" value="<?php p((string)($anchor['x'] ?? 0)); ?>" aria-label="x (pt) <?php p($l->t('für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
-                        <td><input type="number" name="anchor-y" min="0" step="0.1" value="<?php p((string)($anchor['y'] ?? 0)); ?>" aria-label="y (pt) <?php p($l->t('für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
-                        <td><input type="number" name="anchor-size" min="6" max="28" step="1" value="<?php p((string)($anchor['size'] ?? $defaults['size'])); ?>" aria-label="<?php p($l->t('Schriftgröße für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
-                        <td><select name="anchor-align" aria-label="<?php p($l->t('Ausrichtung für %s', [$anchorLabels[$field] ?? $field])); ?>">
-                            <option value="left" <?php if (($anchor['align'] ?? $defaults['align']) === 'left'): ?>selected<?php endif; ?>><?php p($l->t('links')); ?></option>
-                            <option value="right" <?php if (($anchor['align'] ?? $defaults['align']) === 'right'): ?>selected<?php endif; ?>><?php p($l->t('rechts')); ?></option>
-                            <option value="center" <?php if (($anchor['align'] ?? $defaults['align']) === 'center'): ?>selected<?php endif; ?>><?php p($l->t('zentriert')); ?></option>
-                        </select></td>
-                        <td><button type="button" class="brs-anchor-remove" <?php if ($anchor === null): ?>disabled<?php endif; ?>><?php p($l->t('Markierung entfernen')); ?></button></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+        <details class="brs-form-coordinates">
+            <summary><?php p($l->t('Koordinaten und Ausrichtung bearbeiten')); ?></summary>
+            <p><?php p($l->t('Alternativ setzt ein Klick in die Vorschau das aktive Feld. Die Koordinaten gelten in PDF-Punkten ab der linken unteren Ecke.')); ?></p>
+            <div class="brs-table-wrap">
+                <table class="brs-anchor-table" id="brstunden-anchor-table">
+                    <caption><?php p($l->t('Markierungen (* = Pflichtfeld)')); ?></caption>
+                    <thead><tr>
+                        <th scope="col"><?php p($l->t('Feld')); ?></th>
+                        <th scope="col"><?php p($l->t('Seite')); ?></th>
+                        <th scope="col">x (pt)</th>
+                        <th scope="col">y (pt)</th>
+                        <th scope="col"><?php p($l->t('Breite (pt)')); ?></th>
+                        <th scope="col"><?php p($l->t('Höhe (pt)')); ?></th>
+                        <th scope="col"><?php p($l->t('Schriftart')); ?></th>
+                        <th scope="col"><?php p($l->t('Schriftgröße')); ?></th>
+                        <th scope="col"><?php p($l->t('Ausrichtung')); ?></th>
+                        <th scope="col"><?php p($l->t('Aktionen')); ?></th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($anchorFields as $field): ?>
+                        <?php $anchor = is_array($formAnchors[$field] ?? null) ? $formAnchors[$field] : null; ?>
+                        <?php $defaults = $anchorDefaults[$field] ?? ['align' => 'left', 'size' => 12]; ?>
+                        <tr data-anchor-field="<?php p($field); ?>">
+                            <th scope="row"><?php p($l->t($anchorLabels[$field] ?? $field)); ?><?php if (in_array($field, $anchorRequired, true)): ?> *<?php endif; ?></th>
+                            <td><input type="number" name="anchor-page" min="1" step="1" value="<?php p((string)($anchor['page'] ?? 1)); ?>" aria-label="<?php p($l->t('Seite für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
+                            <td><input type="number" name="anchor-x" min="0" step="0.05" value="<?php p((string)($anchor['x'] ?? 0)); ?>" aria-label="x (pt) <?php p($l->t('für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
+                            <td><input type="number" name="anchor-y" min="0" step="0.1" value="<?php p((string)($anchor['y'] ?? 0)); ?>" aria-label="y (pt) <?php p($l->t('für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
+                            <td><input type="number" name="anchor-width" min="0.1" step="0.1" value="<?php p((string)($anchor['width'] ?? '')); ?>" aria-label="<?php p($l->t('Breite für %s', [$l->t($anchorLabels[$field] ?? $field)])); ?>"></td>
+                            <td><input type="number" name="anchor-height" min="0.1" step="0.1" value="<?php p((string)($anchor['height'] ?? '')); ?>" aria-label="<?php p($l->t('Höhe für %s', [$l->t($anchorLabels[$field] ?? $field)])); ?>"></td>
+                            <td><select name="anchor-font" aria-label="<?php p($l->t('Schriftart für %s', [$l->t($anchorLabels[$field] ?? $field)])); ?>">
+                                <?php foreach (PdfOverlayRenderer::FONTS as $font): ?>
+                                    <option value="<?php p($font); ?>" <?php if (($anchor['font'] ?? PdfOverlayRenderer::FONTS[0]) === $font): ?>selected<?php endif; ?>><?php p($font); ?></option>
+                                <?php endforeach; ?>
+                            </select></td>
+                            <td><input type="number" name="anchor-size" min="<?php p((string)PdfOverlayRenderer::MIN_FONT_SIZE); ?>" max="<?php p((string)PdfOverlayRenderer::MAX_FONT_SIZE); ?>" step="1" value="<?php p((string)($anchor['size'] ?? $defaults['size'])); ?>" aria-label="<?php p($l->t('Schriftgröße für %s', [$anchorLabels[$field] ?? $field])); ?>"></td>
+                            <td><select name="anchor-align" aria-label="<?php p($l->t('Ausrichtung für %s', [$anchorLabels[$field] ?? $field])); ?>">
+                                <option value="left" <?php if (($anchor['align'] ?? $defaults['align']) === 'left'): ?>selected<?php endif; ?>><?php p($l->t('links')); ?></option>
+                                <option value="right" <?php if (($anchor['align'] ?? $defaults['align']) === 'right'): ?>selected<?php endif; ?>><?php p($l->t('rechts')); ?></option>
+                                <option value="center" <?php if (($anchor['align'] ?? $defaults['align']) === 'center'): ?>selected<?php endif; ?>><?php p($l->t('zentriert')); ?></option>
+                            </select></td>
+                            <td><button type="button" class="brs-anchor-remove" <?php if ($anchor === null): ?>disabled<?php endif; ?>><?php p($l->t('Markierung entfernen')); ?></button></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </details>
         <p><?php p($l->t('Die Markierungen werden mit dem Entwurf gespeichert und erst nach Freigabe für Abrechnungen verwendet.')); ?></p>
-        <p id="brstunden-form-status" role="status" aria-live="polite"></p>
     </form>
-    <script type="application/json" id="brstunden-form-state"><?php p(json_encode($formState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)); ?></script>
+    <div hidden id="brstunden-form-state" data-form-state="<?php p(json_encode($formState, JSON_THROW_ON_ERROR)); ?>"></div>
 </section>

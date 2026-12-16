@@ -41,6 +41,8 @@
             state.permissions = data.permissions || {};
             const reminders = byId('brs-reminders');
             if (reminders) reminders.hidden = !state.permissions['hours.reminders.read'];
+            const addressField = byId('brs-address');
+            if (addressField) addressField.value = (data.currentUser && data.currentUser.address) || '';
             renderYearOptions(data.years);
             renderMonthOptions(data.defaultMonth);
             bindEvents();
@@ -52,11 +54,46 @@
 
     function bindEvents() {
         byId('brs-year').addEventListener('change', loadYear);
+        byId('brs-entry-month').addEventListener('change', loadReleasedHours);
         byId('brs-entry-form').addEventListener('submit', saveEntry);
+        byId('brs-address-form').addEventListener('submit', saveAddress);
         byId('brs-delete-entry').addEventListener('click', deleteEntry);
         byId('brs-download-payroll').addEventListener('click', downloadPayrollPdf);
+        bindSignature();
         byId('brs-overview').addEventListener('click', fillFormFromTable);
         byId('brs-load-reminders').addEventListener('click', loadReminderPreview);
+        bindTabs();
+    }
+
+    // Tabs: BR-Stunden / Einstellungen (ARIA-Tabellenmuster mit Pfeiltasten)
+    function bindTabs() {
+        if (typeof document.querySelectorAll !== 'function') return;
+        const tabs = Array.from(document.querySelectorAll('#brs-tabs [role="tab"]'));
+        if (!tabs.length) return;
+        const activateTab = (tab, focus) => {
+            tabs.forEach(other => {
+                const selected = other === tab;
+                other.setAttribute('aria-selected', selected ? 'true' : 'false');
+                other.tabIndex = selected ? 0 : -1;
+                const panel = document.getElementById(other.getAttribute('aria-controls'));
+                if (panel) panel.hidden = !selected;
+            });
+            if (focus) tab.focus();
+        };
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => activateTab(tab, false));
+            tab.addEventListener('keydown', event => {
+                let target = null;
+                if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+                else if (event.key === 'ArrowLeft') target = tabs[(index - 1 + tabs.length) % tabs.length];
+                else if (event.key === 'Home') target = tabs[0];
+                else if (event.key === 'End') target = tabs[tabs.length - 1];
+                if (target) {
+                    event.preventDefault();
+                    activateTab(target, true);
+                }
+            });
+        });
     }
 
     function selectedYear() {
@@ -118,14 +155,31 @@
         }
     }
 
-    async function loadYear() {
+    function loadReleasedHours()
+    {
+        const uid = state.selectedEntry?.userId ?? state.currentUser.uid;
+        const month = Number(byId('brs-entry-month').value || state.currentMonth);
+        const row = state.overview?.rows?.find((item) => item.member.uid === uid);
+        byId('brs-entry-released-hours').value = String(row?.months?.[month]?.releasedHours ?? '');
+    }
+
+    async function loadYear()
+    {
         const year = Number(byId('brs-year').value || state.year);
         state.year = year;
+        state.overview = null;
+        byId('brs-entry-released-hours').value = '';
         setSelectedEntry(null);
         renderMonthOptions();
         notice('');
         try {
-            state.overview = await repository.yearOverview(year);
+            const overview = await repository.yearOverview(year);
+            if (selectedYear() !== year)
+            {
+                return;
+            }
+            state.overview = overview;
+            loadReleasedHours();
             renderOverview();
         } catch (e) {
             errorNotice(e, translate('brstunden', 'Jahresübersicht konnte nicht geladen werden.'));
@@ -144,6 +198,7 @@
             year: Number(byId('brs-year').value || state.year),
             month,
             hours: byId('brs-entry-hours').value,
+            releasedHours: byId('brs-entry-released-hours').value,
             fobiHours: byId('brs-entry-fobi-hours').value,
             note: byId('brs-entry-note').value,
             userId: state.selectedEntry?.userId || state.currentUser.uid
@@ -168,6 +223,18 @@
         }
     }
 
+    async function saveAddress(event) {
+        event.preventDefault();
+        try {
+            const data = await repository.saveAddress(byId('brs-address').value);
+            state.currentUser.address = data.address;
+            state.currentUser.place = data.place;
+            notice(translate('brstunden', 'Adresse gespeichert.'), 'success');
+        } catch (e) {
+            errorNotice(e, translate('brstunden', 'Die Adresse konnten nicht gespeichert werden.'));
+        }
+    }
+
     async function deleteEntry() {
         if (!state.selectedEntry || !state.selectedEntry.exists) {
             return;
@@ -180,6 +247,7 @@
             state.overview = await repository.deleteEntry(year, month, state.selectedEntry.userId);
             notice(translate('brstunden', 'Eintrag gelöscht.'), 'success');
             byId('brs-entry-hours').value = '';
+            byId('brs-entry-released-hours').value = '';
             byId('brs-entry-fobi-hours').value = '0';
             byId('brs-entry-note').value = '';
             setSelectedEntry({year, month, userId: state.selectedEntry.userId, exists: false, canEdit: true, canExport: false});
@@ -189,7 +257,86 @@
         }
     }
 
-    function downloadPayrollPdf() {
+    // Grafische Unterschrift: Datei oder Touch-Zeichnung, nur im Speicher (nie serverseitig persistiert).
+    const signature = { blob: null };
+
+    function bindSignature() {
+        const file = byId('brs-signature-file');
+        const pad = byId('brs-signature-pad');
+        const clear = byId('brs-signature-clear');
+        if (!file || !pad || !clear) {
+            return;
+        }
+        const ctx = pad.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, pad.width, pad.height);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        let drawing = false;
+
+        const pos = (event) => {
+            const rect = pad.getBoundingClientRect();
+            return [event.clientX - rect.left, event.clientY - rect.top];
+        };
+        pad.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            drawing = true;
+            pad.setPointerCapture(event.pointerId);
+            const [x, y] = pos(event);
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        });
+        pad.addEventListener('pointermove', (event) => {
+            if (!drawing) {
+                return;
+            }
+            const [x, y] = pos(event);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            exportPad();
+        });
+        pad.addEventListener('pointerup', () => {
+            drawing = false;
+            exportPad();
+        });
+        file.addEventListener('change', () => {
+            const imageFile = file.files && file.files[0];
+            if (!imageFile) {
+                return;
+            }
+            const image = new Image();
+            const url = URL.createObjectURL(imageFile);
+            image.onload = () => {
+                URL.revokeObjectURL(url);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, pad.width, pad.height);
+                ctx.drawImage(image, 0, 0, pad.width, pad.height);
+                exportPad();
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(url);
+                notice(translate('brstunden', 'Die Bilddatei konnte nicht gelesen werden.'), 'error');
+            };
+            image.src = url;
+        });
+        clear.addEventListener('click', () => {
+            signature.blob = null;
+            file.value = '';
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, pad.width, pad.height);
+        });
+
+        function exportPad() {
+            pad.toBlob((blob) => {
+                if (blob) {
+                    signature.blob = blob;
+                }
+            }, 'image/jpeg', 0.9);
+        }
+    }
+
+    async function downloadPayrollPdf() {
         if (!state.selectedEntry || !state.selectedEntry.exists) {
             notice(translate('brstunden', 'Bitte zuerst einen gespeicherten Eintrag auswählen.'), 'error');
             return;
@@ -197,7 +344,44 @@
 
         const year = Number(byId('brs-year').value || state.year);
         const month = Number(byId('brs-entry-month').value);
-        window.location.href = repository.payrollPdfUrl(year, month, state.selectedEntry.userId);
+        if (!signature.blob) {
+            window.location.href = repository.payrollPdfUrl(year, month, state.selectedEntry.userId);
+            return;
+        }
+
+        // Signierte Variante: POST mit JPEG im Speicher; die Antwort ist die fertige PDF.
+        try {
+            const query = state.selectedEntry.userId ? '?userId=' + encodeURIComponent(state.selectedEntry.userId) : '';
+            const form = new FormData();
+            form.append('signature', signature.blob, 'unterschrift.jpg');
+            const response = await fetch(OC.generateUrl('/apps/brstunden/api/entries/' + year + '/' + month + '/payroll.pdf' + query), {
+                method: 'POST',
+                headers: { requesttoken: OC.requestToken },
+                body: form
+            });
+            if (!response.ok) {
+                let message = translate('brstunden', 'Die Abrechnung konnte nicht erzeugt werden.');
+                try {
+                    const data = await response.json();
+                    if (data && typeof data.message === 'string' && data.message) {
+                        message = data.message;
+                    }
+                } catch (e) { /* JSON-Fehler ignorieren, Fallback-Meldung nutzen */ }
+                notice(message, 'error');
+                return;
+            }
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'br-stunden-abrechnung-' + year + '-' + String(month).padStart(2, '0') + '.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (e) {
+            errorNotice(e, translate('brstunden', 'Die Abrechnung konnte nicht erzeugt werden.'));
+        }
     }
 
     function fillFormFromTable(event) {
@@ -213,6 +397,7 @@
         renderMonthOptions(month);
         byId('brs-entry-month').value = String(month);
         byId('brs-entry-hours').value = button.dataset.brHours || '';
+        byId('brs-entry-released-hours').value = button.dataset.releasedHours ?? '';
         byId('brs-entry-fobi-hours').value = button.dataset.fobiHours || '0';
         byId('brs-entry-note').value = button.dataset.note || '';
         setSelectedEntry({
@@ -236,6 +421,7 @@
             ? Boolean(state.permissions['hours.entry.manage-own'])
             : Boolean(entry && entry.canEdit !== false);
         byId('brs-entry-hours').disabled = !canEdit;
+        byId('brs-entry-released-hours').disabled = !canEdit;
         byId('brs-entry-fobi-hours').disabled = !canEdit;
         byId('brs-entry-note').disabled = !canEdit;
         byId('brs-save-entry').disabled = !canEdit;

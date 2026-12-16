@@ -34,6 +34,7 @@ const html = window.BRStunden.overview.render({
                     year: 2026,
                     month: 1,
                     brHours: 1.5,
+                    releasedHours: 0,
                     fobiHours: 0.5,
                     totalHours: 2,
                     note: '<Notiz & "wichtig">'
@@ -70,6 +71,8 @@ assert(html.includes('Jahresübersicht 2026'));
 assert(html.includes('Simon &lt;Test&gt;'));
 assert(!html.includes('Simon <Test>'));
 assert(html.includes('class="brs-cell-button"'));
+assert(html.includes('data-released-hours="0"'));
+assert(html.includes('data-released-hours=""'));
 assert(html.includes('data-year="2026"'));
 assert(html.includes('data-month="1"'));
 assert(html.includes('data-exists="1"'));
@@ -85,5 +88,51 @@ assert(html.includes('is-current-user'));
 assert(html.includes('is-own-missing'));
 assert(html.includes('>Fehlt</button>'));
 assert(html.includes('<td class="brs-month-cell is-missing">-</td>'));
+assert(!html.includes('nur Ihre eigene Zeile'));
+
+const ownOnlyHtml = window.BRStunden.overview.render({
+    year: 2026,
+    currentUser: { uid: 'simon' },
+    ownRowOnly: true,
+    permissions: {
+        'hours.entry.manage-own': true,
+        'hours.entry.manage-foreign': false,
+        'hours.payroll.export-own': true,
+        'hours.payroll.export-foreign': false
+    },
+    editableUntilMonth: 2,
+    months: [{ number: 1, label: 'Januar' }],
+    rows: [
+        {
+            member: { uid: 'simon', displayName: 'Simon Test' },
+            months: { 1: null },
+            brTotalHours: 0,
+            fobiTotalHours: 0,
+            totalHours: 0
+        }
+    ]
+});
+assert(ownOnlyHtml.includes('Jahresübersicht 2026'));
+assert(ownOnlyHtml.includes('nur Ihre eigene Zeile'));
+assert(ownOnlyHtml.includes('Fremde Zeilen sehen'));
+assert(ownOnlyHtml.includes('Simon Test'));
+assert(!ownOnlyHtml.includes('Alex Test'));
+
+const noAccessHtml = window.BRStunden.overview.render({
+    year: 2026,
+    currentUser: { uid: 'simon' },
+    ownRowOnly: false,
+    permissions: {
+        'hours.entry.manage-own': true,
+        'hours.entry.manage-foreign': false,
+        'hours.payroll.export-own': true,
+        'hours.payroll.export-foreign': false
+    },
+    editableUntilMonth: 2,
+    months: [{ number: 1, label: 'Januar' }],
+    rows: []
+});
+assert(noAccessHtml.includes('Eigene Zeile sehen'));
+assert(!noAccessHtml.includes('Fremde Zeilen sehen'));
 
 console.log('BRStunden overview smoke test passed.');

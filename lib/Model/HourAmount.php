@@ -30,6 +30,14 @@ class HourAmount {
         return self::fromInput($hours);
     }
 
+    public static function assertReleasedMinutes(int $brMinutes, ?int $releasedMinutes): void
+    {
+        if ($releasedMinutes !== null && ($releasedMinutes < 0 || $releasedMinutes > $brMinutes))
+        {
+            throw new \InvalidArgumentException('Freigestellte Stunden dürfen die BR-Stunden nicht überschreiten.');
+        }
+    }
+
     public function minutes(): int {
         return $this->minutes;
     }

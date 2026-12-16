@@ -10,7 +10,15 @@ function makeElement(tag = 'div') {
         style: {},
         dataset: {},
         value: '',
-        textContent: '',
+        get textContent()
+        {
+            return this.content || '';
+        },
+        set textContent(value)
+        {
+            this.content = value;
+            this.children = [];
+        },
         hidden: false,
         disabled: false,
         checked: false,
@@ -21,9 +29,22 @@ function makeElement(tag = 'div') {
         appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
         removeChild(child) { this.children = this.children.filter((c) => c !== child); child.parentNode = null; return child; },
         remove() { if (this.parentNode) this.parentNode.removeChild(this); },
-        focus() {},
+        focus() { global.document.activeElement = this; },
+        reportValidity()
+        {
+            return Number.isInteger(Number(this.value)) && Number(this.value) >= Number(this.min) && Number(this.value) <= Number(this.max);
+        },
         addEventListener(type, listener) { (this.listeners[type] = this.listeners[type] || []).push(listener); },
-        dispatch(type, event) { for (const l of this.listeners[type] || []) l(event || {}); },
+        dispatch(type, event = {})
+        {
+            // The browser keeps the event path even when Apply removes the picker.
+            const path = [];
+            for (let node = this; node; node = node.parentNode) path.push(node);
+            for (const node of path)
+            {
+                for (const listener of node.listeners[type] || []) listener({...event, target: this});
+            }
+        },
         querySelector(selector) { return this.querySelectorAll(selector)[0] || null; },
         querySelectorAll(selector) {
             const attrMatch = selector.match(/^tr\[data-anchor-field(?:="([^"]+)")?\]$/);
@@ -36,8 +57,21 @@ function makeElement(tag = 'div') {
             return [];
         },
         getContext() { return {}; },
-        getBoundingClientRect() { return {left: 0, top: 0, width: 640, height: 800}; },
+        getBoundingClientRect() { return {left: 0, top: 0, width: 595.28, height: 841.89}; },
         setAttribute() {},
+    };
+    el.classList = {
+        add(...names) {
+            const set = new Set(String(el.className).split(' ').filter(Boolean));
+            for (const name of names) set.add(name);
+            el.className = [...set].join(' ');
+        },
+        remove(...names) {
+            const set = new Set(String(el.className).split(' ').filter(Boolean));
+            for (const name of names) set.delete(name);
+            el.className = [...set].join(' ');
+        },
+        contains(name) { return String(el.className).split(' ').includes(name); },
     };
     return el;
 }
@@ -54,7 +88,12 @@ function makeAnchorRow(field, anchor) {
         mkInput('anchor-page', anchor ? anchor.page : 1),
         mkInput('anchor-x', anchor ? anchor.x : 0),
         mkInput('anchor-y', anchor ? anchor.y : 0),
-        mkInput('anchor-size', anchor ? anchor.size : 12),
+        Object.assign(mkInput('anchor-size', anchor ? anchor.size : 12), {min: '6', max: '28'}),
+        mkInput('anchor-width', anchor?.width || ''),
+        mkInput('anchor-height', anchor?.height || ''),
+        Object.assign(mkSelect('anchor-font', 'Helvetica'), {
+            options: ['Helvetica', 'Times-Roman', 'Courier'].map(value => ({value, textContent: value})),
+        }),
         mkSelect('anchor-align', anchor ? anchor.align : 'left'),
     ];
     row.rows = [];
@@ -70,12 +109,13 @@ function makeAnchorRow(field, anchor) {
     return row;
 }
 
-const FIELDS = ['member_name', 'member_address', 'month_label', 'issue_date', 'br_hours', 'fobi_hours', 'total_hours'];
+const FIELDS = ['member_last_name', 'member_first_name', 'member_name', 'member_address', 'month_label', 'issue_place', 'issue_date', 'organization_name', 'organization_address', 'intro_text', 'footer_text', 'br_hours', 'released_hours', 'fobi_hours', 'total_hours', 'signature'];
 const rows = FIELDS.map((f) => makeAnchorRow(f, f === 'br_hours' ? {page: 1, x: 455, y: 603, size: 12, align: 'right'} : null));
 
+const uploaded = new File(['%PDF-new'], 'formular.pdf');
 const elements = {
     'brstunden-form-settings': makeElement('form'),
-    'brstunden-form-file': Object.assign(makeElement('input'), {files: [{name: 'formular.pdf'}]}),
+    'brstunden-form-file': Object.assign(makeElement('input'), {files: [uploaded]}),
     'brstunden-form-upload': makeElement('button'),
     'brstunden-form-upload-status': makeElement('p'),
     'brstunden-form-preview': makeElement('div'),
@@ -83,20 +123,26 @@ const elements = {
     'brstunden-form-active-field': Object.assign(makeElement('select'), {value: 'br_hours'}),
     'brstunden-anchor-table': Object.assign(makeElement('table'), {rows}),
     'brstunden-form-status': makeElement('p'),
-    'brstunden-form-state': Object.assign(makeElement('script'), {textContent: JSON.stringify({
+    'brstunden-form-sidepanel': Object.assign(makeElement('aside'), {hidden: true}),
+    'brstunden-form-sidepanel-field': makeElement('p'),
+    'brstunden-marker-font': Object.assign(makeElement('select'), {options: ['Helvetica', 'Times-Roman', 'Courier'].map((value) => ({value, textContent: value}))}),
+    'brstunden-marker-size': Object.assign(makeElement('input'), {min: '6', max: '28'}),
+    'brstunden-marker-remove': makeElement('button'),
+    'brstunden-form-state': Object.assign(makeElement('div'), {dataset: {formState: JSON.stringify({
         mode: 'custom-pdf',
         file: 'form-templates/' + 'a'.repeat(64) + '.pdf',
         pages: [{width: 595.28, height: 841.89}],
         anchors: {br_hours: {page: 1, x: 455, y: 603, size: 12, align: 'right'}},
         fields: FIELDS,
-        required: ['member_name', 'month_label', 'br_hours', 'fobi_hours', 'total_hours'],
-    })}),
+        required: [],
+    })}}),
 };
+const labels = ['Nachname', 'Vorname', 'Name, Vorname', 'Adresse', 'Monat', 'Ausstellungsort', 'Ausstellungsdatum', 'Organisationsname', 'Organisationsanschrift', 'Optionaler Einleitungstext', 'Optionaler Fußtext', 'BR-Stunden', 'davon freigestellt', 'Fortbildungsstunden', 'Stunden insgesamt', 'Unterschrift'];
+elements['brstunden-form-active-field'].options = FIELDS.map((value, i) => ({value, textContent: labels[i]}));
+const radios = ['builtin', 'custom-pdf'].map((value) => Object.assign(makeElement('input'), {value}));
 elements['brstunden-form-settings'].querySelectorAll = (selector) => {
     if (selector === '[name="formMode"]') {
-        const builtin = makeElement('input'); builtin.value = 'builtin'; builtin.checked = false;
-        const custom = makeElement('input'); custom.value = 'custom-pdf'; custom.checked = true;
-        return [builtin, custom];
+        return radios;
     }
     return [];
 };
@@ -116,13 +162,16 @@ global.OC = {
 };
 
 const requests = [];
+let rejectUpload = false;
+let storedPreview = async () => ({ok: true, arrayBuffer: async () => new TextEncoder().encode('%PDF-saved').buffer});
 const fakeFetch = async (url, options = {}) => {
     requests.push({url, options});
     if (String(url).endsWith('/form') && options.method === 'POST') {
+        if (rejectUpload) return {ok: false, json: async () => ({message: 'Ungültiges PDF'})};
         return {ok: true, json: async () => ({ok: true, form: {file: 'form-templates/' + 'b'.repeat(64) + '.pdf', sha256: 'b'.repeat(64), size: 1234, pages: [{width: 595.28, height: 841.89}]}, state: {form: {mode: 'builtin'}}})};
     }
     if (String(url).endsWith('/form')) {
-        return {ok: true, arrayBuffer: async () => new ArrayBuffer(8)};
+        return storedPreview();
     }
     return {ok: true, json: async () => ({ok: true})};
 };
@@ -134,15 +183,17 @@ const fakeViewport = {
     convertToPdfPoint(x, y) { return [x, 841.89 - y]; },
     convertToViewportPoint(x, y) { return [x, 841.89 - y]; },
 };
+const rendered = [];
 const fakePdfjs = {
     GlobalWorkerOptions: {},
-    getDocument() {
+    getDocument({data}) {
+        const source = new TextDecoder().decode(data);
         return {
             promise: Promise.resolve({
                 numPages: 1,
                 getPage: async () => ({
                     getViewport: () => fakeViewport,
-                    render: () => ({promise: Promise.resolve()}),
+                    render: () => ({promise: Promise.resolve(rendered.push(source))}),
                 }),
             }),
         };
@@ -167,7 +218,7 @@ const instance = global.OCA.BrStunden.AdminForm.create({
     fetch: fakeFetch,
     oc: global.OC,
     pdfjsLoader: async () => fakePdfjs,
-    initialState: JSON.parse(elements['brstunden-form-state'].textContent),
+    initialState: JSON.parse(elements['brstunden-form-state'].dataset.formState),
 });
 instance.init();
 
@@ -182,44 +233,174 @@ assert.strictEqual(instance.payload().formMode, 'custom-pdf');
     const pagesEl = elements['brstunden-form-pages'];
     assert.strictEqual(pagesEl.children.length, 1, 'Preview must render one page wrapper');
     const wrapper = pagesEl.children[0];
-    wrapper.dispatch('click', {clientX: 100, clientY: 200});
-    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 100, y: 641.9, size: 12, align: 'right'}, 'Click must set the anchor in PDF points (origin bottom-left)');
+    const canvas = wrapper.querySelector('canvas');
+    const marker = field => wrapper.querySelector('.brs-form-markers').children.find(el => el.dataset.field === field);
+    assert.strictEqual(marker('br_hours').tagName, 'BUTTON', 'Historic point anchors must be keyboard accessible');
+    const oldHandle = marker('br_hours').querySelector('.brs-form-resize');
+    assert.ok(oldHandle, 'A point can be turned into a frame by resizing');
+    oldHandle.dispatch('pointerdown', {button: 0, clientX: 455, clientY: 239});
+    oldHandle.dispatch('pointerup', {clientX: 465, clientY: 249});
+    assert.strictEqual(instance.payload().anchors.br_hours.x, 465);
+    assert.ok(instance.payload().anchors.br_hours.width > 10);
+    canvas.dispatch('click', {clientX: 100, clientY: 200});
+    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 100, y: 641.9, size: 12, align: 'right', font: 'Helvetica'}, 'Click must set the anchor in PDF points (origin bottom-left)');
     const row = rows.find((r) => r.dataset.anchorField === 'br_hours');
     assert.strictEqual(row.querySelector('[name="anchor-x"]').value, '100');
     assert.strictEqual(row.querySelector('[name="anchor-y"]').value, '641.9');
 
     // 2b. Rahmen ziehen: pointerdown -> pointermove -> pointerup mit Bewegung
     // öffnet die Feld-Auswahl; die linke untere Ecke des Rahmens wird in PDF-Punkte umgerechnet.
-    wrapper.dispatch('pointerdown', {clientX: 50, clientY: 100, button: 0});
-    wrapper.dispatch('pointermove', {clientX: 150, clientY: 260});
-    wrapper.dispatch('pointerup', {clientX: 150, clientY: 260});
+    canvas.dispatch('pointerdown', {clientX: 50, clientY: 100, button: 0});
+    canvas.dispatch('pointermove', {clientX: 150, clientY: 260});
+    canvas.dispatch('pointerup', {clientX: 150, clientY: 260});
     const picker = wrapper.children.find((c) => String(c.className).split(' ').includes('brs-form-picker'));
     assert.ok(picker, 'Dragging a rectangle must open the field picker');
     const pickerSelect = picker.children.find((c) => c.tagName === 'SELECT');
     assert.ok(pickerSelect, 'The field picker must contain a field select');
+    assert.deepStrictEqual(pickerSelect.children.map((option) => option.textContent), labels, 'The picker must show translated names and required fields');
+    assert.ok(wrapper.querySelector('.brs-form-rect'), 'The rectangle must remain visible while assigning a field');
+    canvas.dispatch('click', {clientX: 150, clientY: 260});
     pickerSelect.value = 'month_label';
     const applyButton = picker.children.find((c) => c.tagName === 'BUTTON' && String(c.className).includes('primary'));
     applyButton.dispatch('click');
-    assert.deepStrictEqual(instance.state.anchors.month_label, {page: 1, x: 50, y: 581.9, size: 12, align: 'left'}, 'The rectangle bottom-left corner must become the anchor in PDF points');
+    assert.deepStrictEqual(instance.state.anchors.month_label, {page: 1, x: 50, y: 581.9, size: 12, align: 'left', font: 'Helvetica', width: 100, height: 160}, 'The rectangle bottom-left corner must become the anchor in PDF points');
     assert.strictEqual(instance.payload().anchors.month_label.page, 1);
     assert.ok(!wrapper.children.some((c) => String(c.className).split(' ').includes('brs-form-picker')), 'The picker must close after applying');
-    // Ein Drag darf nicht zusätzlich den Klick-Punkt setzen.
-    wrapper.dispatch('click', {clientX: 150, clientY: 260});
-    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 100, y: 641.9, size: 12, align: 'right'}, 'A finished drag must not trigger the plain click anchor');
+    assert.strictEqual(wrapper.querySelector('.brs-form-rect'), null);
+    assert.ok(wrapper.querySelector('.brs-form-markers').children.some((marker) => marker.querySelector('.brs-form-sample').textContent === 'Januar 2026'), 'Frames must show the sample text of their field');
+    assert.strictEqual(elements['brstunden-form-status'].textContent, 'Markierung für Monat auf Seite 1 gesetzt.');
+    // Neither the drag click nor the bubbling Apply click may overwrite a different field.
+    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 100, y: 641.9, size: 12, align: 'right', font: 'Helvetica'}, 'A finished drag must not trigger the plain click anchor');
 
     // 2c. Rahmen ziehen und verwerfen: kein Anker, kein Picker
-    wrapper.dispatch('pointerdown', {clientX: 10, clientY: 10, button: 0});
-    wrapper.dispatch('pointermove', {clientX: 90, clientY: 90});
-    wrapper.dispatch('pointerup', {clientX: 90, clientY: 90});
+    canvas.dispatch('pointerdown', {clientX: 10, clientY: 10, button: 0});
+    canvas.dispatch('pointermove', {clientX: 90, clientY: 90});
+    canvas.dispatch('pointerup', {clientX: 90, clientY: 90});
     const picker2 = wrapper.children.find((c) => String(c.className).split(' ').includes('brs-form-picker'));
     assert.ok(picker2, 'Second drag must open the picker again');
     const cancelButton = picker2.children.find((c) => c.tagName === 'BUTTON' && !String(c.className).includes('primary'));
+    canvas.dispatch('click', {clientX: 90, clientY: 90});
+    const beforeCancel = instance.payload();
     cancelButton.dispatch('click');
+    assert.deepStrictEqual(instance.payload(), beforeCancel, 'Cancel must not change any field');
     assert.strictEqual(instance.state.anchors.total_hours, undefined, 'Discarding the picker must not set an anchor');
     assert.ok(!wrapper.children.some((c) => String(c.className).split(' ').includes('brs-form-picker')), 'The picker must close after discarding');
 
+    // 2d. Reverse drag on a half-width page. The export aligns from the selected edge.
+    canvas.getBoundingClientRect = () => ({left: 20, top: 10, width: 595.28 / 2, height: 841.89 / 2});
+    for (const [align, x] of [['right', 300], ['center', 200], ['left', 100]])
+    {
+        row.querySelector('[name="anchor-align"]').value = align;
+        canvas.dispatch('pointerdown', {clientX: 170, clientY: 140, button: 0});
+        canvas.dispatch('pointerup', {clientX: 70, clientY: 60});
+        canvas.dispatch('click', {clientX: 70, clientY: 60});
+        const choice = wrapper.querySelector('.brs-form-picker');
+        choice.querySelector('select').value = 'br_hours';
+        choice.querySelector('.primary').dispatch('click');
+        assert.deepStrictEqual(instance.payload().anchors.br_hours, {page: 1, x, y: 581.9, size: 12, align, font: 'Helvetica', width: 200, height: 160});
+    }
+    row.querySelector('[name="anchor-align"]').value = 'right';
+    canvas.dispatch('pointerdown', {clientX: 100, clientY: 150, button: 0});
+    canvas.dispatch('pointermove', {clientX: 150, clientY: 200});
+    canvas.dispatch('pointercancel');
+    assert.strictEqual(wrapper.querySelector('.brs-form-rect'), null);
+    assert.strictEqual(wrapper.querySelector('.brs-form-picker'), null);
+    assert.strictEqual(instance.payload().anchors.br_hours.x, 100);
+
+    const original = instance.payload().anchors.br_hours;
+    let badge = marker('br_hours');
+    badge.dispatch('pointerdown', {button: 0, pointerId: 5, clientX: 80, clientY: 80});
+    badge.dispatch('pointermove', {pointerId: 5, clientX: 95, clientY: 115});
+    badge.dispatch('pointercancel', {pointerId: 5});
+    assert.deepStrictEqual(instance.payload().anchors.br_hours, original, 'Cancelled drags must leave the coordinates intact');
+    badge = marker('br_hours');
+    badge.dispatch('pointerdown', {button: 0, pointerId: 6, clientX: 80, clientY: 80});
+    badge.dispatch('pointerup', {pointerId: 6, clientX: 95, clientY: 115});
+    badge.dispatch('click', {detail: 1});
+    const moved = {...original, x: 130, y: 511.9};
+    assert.deepStrictEqual(instance.payload().anchors.br_hours, moved, 'The scaled delta must preserve grab offset and dimensions');
+    assert.strictEqual(elements['brstunden-form-sidepanel'].hidden, true, 'Dragging must not open the menu column');
+    assert.strictEqual(row.querySelector('[name="anchor-y"]').value, '511.9');
+    const handle = marker('br_hours').querySelector('.brs-form-resize');
+    handle.dispatch('pointerdown', {button: 0, clientX: 185, clientY: 175});
+    handle.dispatch('pointermove', {clientX: 205, clientY: 160});
+    handle.dispatch('pointerup', {clientX: 205, clientY: 160});
+    const resized = {...moved, width: 240, height: 130, y: 541.9};
+    assert.deepStrictEqual(instance.payload().anchors.br_hours, resized, 'Resizing must fix the top left corner');
+    assert.strictEqual(row.querySelector('[name="anchor-width"]').value, '240');
+
+    // 2e. Menüspalte rechts vom Dokument: Optionen der ausgewählten Markierung
+    const panel = elements['brstunden-form-sidepanel'];
+    assert.strictEqual(panel.hidden, true, 'The menu column starts hidden');
+    assert.strictEqual(marker('br_hours').querySelector('.brs-form-sample').textContent, '6,0', 'The frame shows the sample text of its field');
+    marker('br_hours').dispatch('click');
+    assert.strictEqual(panel.hidden, false, 'Selecting a marker must open the menu column');
+    assert.strictEqual(elements['brstunden-form-sidepanel-field'].textContent, 'BR-Stunden');
+    assert.strictEqual(elements['brstunden-marker-font'].value, 'Helvetica');
+    assert.strictEqual(elements['brstunden-marker-size'].value, '12');
+    assert.strictEqual(marker('br_hours').ariaPressed, 'true', 'The selected marker must be marked as pressed');
+    elements['brstunden-marker-font'].value = 'Times-Roman';
+    elements['brstunden-marker-font'].dispatch('change');
+    assert.deepStrictEqual(instance.payload().anchors.br_hours, {...resized, font: 'Times-Roman'}, 'Font changes in the menu column must apply immediately');
+    assert.ok(String(marker('br_hours').querySelector('.brs-form-sample').style.fontFamily).toLowerCase().includes('times'), 'The sample text must use the selected font family');
+    elements['brstunden-marker-size'].value = '29';
+    elements['brstunden-marker-size'].dispatch('change');
+    assert.deepStrictEqual(instance.payload().anchors.br_hours, {...resized, font: 'Times-Roman'}, 'An invalid size must not update the marker');
+    elements['brstunden-marker-size'].value = '16';
+    elements['brstunden-marker-size'].dispatch('change');
+    assert.deepStrictEqual(instance.payload().anchors.br_hours, {...resized, font: 'Times-Roman', size: 16});
+    assert.strictEqual(marker('br_hours').querySelector('.brs-form-sample').style.fontSize, '16px', 'The sample text size follows the anchor size');
+    assert.strictEqual(row.querySelector('[name="anchor-font"]').value, 'Times-Roman');
+    panel.dispatch('keydown', {key: 'Escape'});
+    assert.strictEqual(panel.hidden, true, 'Escape must close the menu column');
+    assert.strictEqual(document.activeElement, marker('br_hours'), 'Escape must return focus to the marker');
+    marker('month_label').dispatch('click');
+    assert.strictEqual(elements['brstunden-form-sidepanel-field'].textContent, 'Monat');
+    assert.strictEqual(marker('month_label').querySelector('.brs-form-sample').textContent, 'Januar 2026');
+    elements['brstunden-marker-remove'].dispatch('click');
+    assert.strictEqual(instance.payload().anchors.month_label, undefined);
+    assert.strictEqual(marker('month_label'), undefined);
+    assert.strictEqual(panel.hidden, true, 'Removing the selected marker must close the menu column');
+    assert.strictEqual(document.activeElement, elements['brstunden-form-active-field']);
+
+    // A captured drag can end outside the canvas. Rounding must stay inside the page.
+    row.querySelector('[name="anchor-align"]').value = 'right';
+    canvas.dispatch('pointerdown', {clientX: 100, clientY: 100, button: 0});
+    canvas.dispatch('pointerup', {clientX: 520, clientY: 160});
+    const edgePicker = wrapper.querySelector('.brs-form-picker');
+    edgePicker.querySelector('select').value = 'br_hours';
+    edgePicker.querySelector('.primary').dispatch('click');
+    assert.strictEqual(instance.payload().anchors.br_hours.x, 595.2, 'The right edge must fit the 595.28 pt page');
+
+    const edge = marker('br_hours');
+    edge.dispatch('pointerdown', {button: 0, clientX: 180, clientY: 130});
+    edge.dispatch('pointerup', {clientX: -500, clientY: 600});
+    const clamped = instance.payload().anchors.br_hours;
+    assert.strictEqual(clamped.x, clamped.width, 'A right aligned frame must stay on the page even when dragged past the left edge');
+    assert.strictEqual(clamped.y, 0);
+    const corner = marker('br_hours').querySelector('.brs-form-resize');
+    corner.dispatch('pointerdown', {button: 0, clientX: 180, clientY: 400});
+    corner.dispatch('pointerup', {clientX: 500, clientY: 500});
+    assert.strictEqual(instance.payload().anchors.br_hours.width, 595.2);
+    assert.strictEqual(instance.payload().anchors.br_hours.y, 0);
+
+    // Zehntelpunkt-Rahmen haben Mittelpunkte in halben Zehnteln.
+    row.querySelector('[name="anchor-align"]').value = 'center';
+    canvas.dispatch('pointerdown', {clientX: 20.05, clientY: 10, button: 0});
+    canvas.dispatch('pointerup', {clientX: 20.2, clientY: 20});
+    const narrow = wrapper.querySelector('.brs-form-picker');
+    narrow.querySelector('select').value = 'br_hours';
+    narrow.querySelector('.primary').dispatch('click');
+    assert.strictEqual(row.querySelector('[name="anchor-x"]').value, '0.25');
+    const fine = marker('br_hours');
+    fine.dispatch('pointerdown', {button: 0, clientX: 21, clientY: 15});
+    fine.dispatch('pointerup', {clientX: 25.05, clientY: 15});
+    assert.strictEqual(row.querySelector('[name="anchor-x"]').value, '8.35');
+    row.querySelector('[name="anchor-align"]').value = 'right';
+
     // 3. Markierung entfernen
-    instance.removeAnchor('br_hours');
+    row.remove.dispatch('click');
+    assert.strictEqual(row.remove.disabled, true, 'Removed markers must no longer appear assigned');
     assert.strictEqual(instance.payload().anchors.br_hours, undefined);
     instance.removeAnchor('month_label');
     assert.strictEqual(instance.payload().anchors.month_label, undefined);
@@ -227,16 +408,46 @@ assert.strictEqual(instance.payload().formMode, 'custom-pdf');
     // 4. Numerische Nachbearbeitung über die Tabellenzeile
     row.querySelector('[name="anchor-x"]').value = '300';
     row.querySelector('[name="anchor-y"]').value = '500';
+    row.querySelector('[name="anchor-width"]').value = '80';
+    row.querySelector('[name="anchor-height"]').value = '24';
     for (const input of row.named) input.dispatch('change');
-    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 300, y: 500, size: 12, align: 'right'});
+    assert.deepStrictEqual(instance.state.anchors.br_hours, {page: 1, x: 300, y: 500, size: 16, align: 'right', font: 'Times-Roman', width: 80, height: 24});
 
     // 5. Upload lädt ein neues Formular und wechselt in den custom-Modus
-    await instance.state; // no-op await
-    elements['brstunden-form-settings'].dispatch ? null : null;
-    await elements['brstunden-form-upload'].listeners.click[0]();
+    const upload = elements['brstunden-form-upload'].listeners.click[0];
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    assert.deepStrictEqual(rendered, ['%PDF-saved']);
+    storedPreview = async () => ({ok: false, status: 404});
+    await upload();
+    assert.deepStrictEqual(rendered, ['%PDF-saved', '%PDF-new'], 'Preview must render the accepted upload even without a saved draft');
+    assert.strictEqual(requests.length, 2, 'The saved preview endpoint cannot resolve an unsaved upload');
+    assert.strictEqual(pagesEl.children.length, 1);
+    assert.strictEqual(elements['brstunden-form-status'].textContent, '');
+    radios[0].dispatch('change');
+    radios[1].dispatch('change');
+    await flush();
+    assert.strictEqual(rendered.at(-1), '%PDF-new');
+    assert.strictEqual(requests.length, 2, 'Switching modes must retain the local preview source');
+
+    rejectUpload = true;
+    elements['brstunden-form-file'].files = [new File(['bad'], 'invalid.pdf')];
+    await upload();
+    assert.strictEqual(elements['brstunden-form-upload-status'].textContent, 'Ungültiges PDF');
+    assert.strictEqual(rendered.at(-1), '%PDF-new', 'Rejected uploads must not replace the displayed document');
+    rejectUpload = false;
     assert.strictEqual(instance.state.formFile, 'form-templates/' + 'b'.repeat(64) + '.pdf', 'Upload must store the returned form file');
     assert.strictEqual(instance.state.mode, 'custom-pdf');
     assert.ok(requests.some((r) => String(r.url).endsWith('/form') && r.options.method === 'POST'), 'Upload must POST multipart to the form endpoint');
+
+    // 5b. Marker-Aenderungen werden automatisch persistent gespeichert (PUT /form)
+    const beforeSaves = requests.length;
+    instance.setAnchor('br_hours', {page: 1, x: 50, y: 100, size: 12, align: 'left'});
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const saveReq = requests.slice(beforeSaves).filter((r) => String(r.url).endsWith('/api/document-settings/form') && r.options.method === 'PUT').at(-1);
+    assert.ok(saveReq, 'Anchor changes must auto-save the form draft via PUT /api/document-settings/form');
+    const savedBody = JSON.parse(saveReq.options.body);
+    assert.strictEqual(savedBody.form.formMode, 'custom-pdf');
+    assert.strictEqual(savedBody.form.anchors.br_hours.x, 50, 'The auto-saved markers must contain the change');
 
     // 6. Builtin-Modus liefert kein eigenes Formular
     instance.state.mode = 'builtin';
@@ -245,8 +456,23 @@ assert.strictEqual(instance.payload().formMode, 'custom-pdf');
     // 7. Server-State übernehmen (z. B. nach Entwurf speichern/Freigabe)
     instance.applyServerState({form: {mode: 'custom-pdf', file: 'form-templates/' + 'c'.repeat(64) + '.pdf', pages: [{width: 595.28, height: 841.89}], anchors: {total_hours: {page: 1, x: 538, y: 226, size: 12, align: 'right'}}}});
     assert.strictEqual(instance.state.formFile, 'form-templates/' + 'c'.repeat(64) + '.pdf');
+    assert.strictEqual(row.remove.disabled, true, 'A server response without the frame must clear its editable state');
+    assert.strictEqual(row.querySelector('[name="anchor-width"]').value, '');
     assert.deepStrictEqual(instance.payload().anchors.total_hours, {page: 1, x: 538, y: 226, size: 12, align: 'right'});
 
+    await flush();
+    assert.strictEqual(pagesEl.children.length, 0, 'A missing saved template must not keep the previous upload visible');
+    assert.strictEqual(elements['brstunden-form-status'].textContent, 'Die Vorschau konnte nicht geladen werden.');
+
+    let finishSaved;
+    storedPreview = () => new Promise((resolve) => { finishSaved = resolve; });
+    instance.applyServerState({form: {mode: 'custom-pdf', file: instance.state.formFile}});
+    elements['brstunden-form-file'].files = [uploaded];
+    await upload();
+    finishSaved({ok: true, arrayBuffer: async () => new TextEncoder().encode('%PDF-outdated').buffer});
+    await flush();
+    assert.strictEqual(rendered.at(-1), '%PDF-new', 'A delayed saved response must not overwrite the newer upload');
+    assert.strictEqual(pagesEl.children.length, 1);
     console.log('admin-form smoke passed');
 })().catch((error) => {
     console.error(error);

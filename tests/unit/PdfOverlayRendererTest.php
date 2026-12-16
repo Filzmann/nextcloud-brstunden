@@ -75,6 +75,49 @@ preg_match('/BT \/BrF1 12 Tf ([0-9.]+) 603.00 Td \(1,5\) Tj ET/', $allStreams, $
 assertSameValue(true, count($m) === 2, 'The right-aligned hours value must be a single text op at the anchor baseline.');
 assertSameValue(true, abs((float)$m[1] - (455.0 - strlen('1,5') * 12 * 0.5)) < 0.01, 'Right alignment must subtract the estimated text width.');
 
+// Regressions-Test: Endet der Original-Stream mit weisser Fuellfarbe (LibreOffice-Export),
+// muss der Overlay-Stream einen eigenen Grafikszustand mit explizitem Schwarz oeffnen,
+// damit die eingesetzten Werte sichtbar bleiben.
+$whiteOut = $renderer->render(fixtureClassicWhiteFillEnding(), $anchors, $values);
+$whiteParsed = $parser->parse($whiteOut);
+$whiteStreams = pageStreams($whiteParsed, $whiteParsed->pages()[0]);
+$overlayStream = (string)end($whiteStreams);
+assertSameValue(true, str_starts_with(ltrim($overlayStream), 'q'), 'Overlay stream must open its own graphics state with q.');
+assertSameValue(true, str_ends_with(trim($overlayStream), 'Q'), 'Overlay stream must close the graphics state with Q.');
+$rgPos = strpos($overlayStream, '0 0 0 rg');
+$tjPos = strpos($overlayStream, '(1,5) Tj');
+assertSameValue(true, $rgPos !== false && $tjPos !== false && $rgPos < $tjPos, 'Overlay stream must set an explicit black fill before the first text op.');
+
+$styled = $renderer->render($source, [
+    ['field' => 'br_hours', 'font' => 'Courier'] + $anchors[0],
+    ['field' => 'month_label', 'font' => 'Times-Roman', 'align' => 'center'] + $anchors[0],
+    ['field' => 'name', 'font' => 'Helvetica'] + $anchors[0],
+], ['br_hours' => '1,5', 'month_label' => 'Wi', 'name' => 'Mü']);
+$styledPdf = $parser->parse($styled);
+$styledPage = $styledPdf->pages()[0];
+$styledFonts = $styledPdf->resolve($styledPage->dict['Resources'])['Font'];
+$styledOps = implode('', pageStreams($styledPdf, $styledPage));
+foreach ([
+    'Courier' => '433.40 603.00 Td (1,5)',
+    'Times-Roman' => '447.67 603.00 Td (Wi)',
+    'Helvetica' => "438.33 603.00 Td (M\xFC)",
+] as $family => $op)
+{
+    $found = false;
+    foreach ($styledFonts as $name => $ref)
+    {
+        if ($styledPdf->resolve($ref)['BaseFont']->value === $family && str_contains($styledOps, "/$name 12 Tf $op"))
+        {
+            $found = true;
+        }
+    }
+    assertSameValue(true, $found, "Overlay must select $family and use the font's WinAnsi widths.");
+}
+assertThrows(static function () use ($renderer, $source, $anchors, $values): void
+{
+    $renderer->render($source, [['font' => 'Other'] + $anchors[0]], $values);
+}, 'Unlisted PDF fonts must be rejected.');
+
 // Indirekte Ressourcen-Objekte müssen als neue Version angehängt werden.
 $indirectOut = $renderer->render(fixtureClassicIndirectResources(), [
     ['field' => 'total_hours', 'page' => 1, 'x' => 538.0, 'y' => 226.0, 'size' => 12, 'align' => 'right'],
@@ -87,6 +130,21 @@ assertSameValue(true, isset($fontDict['F1']) && isset($fontDict['BrF1']), 'Indir
 assertSameValue('ExtGState', $parsedIndirect->resolve($res['ExtGState']['GS1'])['Type']->value, 'Unrelated resource entries must survive.');
 $indirectStreams = implode('', pageStreams($parsedIndirect, $parsedIndirect->pages()[0]));
 assertSameValue(true, str_contains($indirectStreams, '(Indirekt) Tj') && str_contains($indirectStreams, '(2) Tj'), 'Indirect-resources fixture must keep original and overlay content.');
+
+// Regressions-Test: Wird zusaetzlich ein Signaturbild angehängt, darf der zweite Merge der
+// indirekten Ressourcen-Objekte die bereits eingetragenen Overlay-Fonts nicht verlieren.
+$jpeg = file_get_contents(__DIR__ . '/../../img/abrechnung-header.jpg');
+$signedOut = $renderer->render(fixtureClassicIndirectResources(), [
+    ['field' => 'total_hours', 'page' => 1, 'x' => 538.0, 'y' => 226.0, 'size' => 12, 'align' => 'right'],
+], ['total_hours' => '2'], ['data' => $jpeg, 'width' => 1, 'height' => 1, 'page' => 1, 'x' => 64.0, 'y' => 84.0, 'w' => 200.0, 'h' => 50.0]);
+$parsedSigned = $parser->parse($signedOut);
+$signedRes = $parsedSigned->resolve($parsedSigned->pages()[0]->dict['Resources']);
+$signedFonts = $parsedSigned->resolve($signedRes['Font']);
+assertSameValue(true, isset($signedFonts['F1']) && isset($signedFonts['BrF1']), 'With a signature image, the indirect font dict must still keep F1 and the overlay fonts.');
+assertSameValue(true, isset($signedRes['XObject']), 'The signature XObject must be added to the resources.');
+$signedStreams = implode('', pageStreams($parsedSigned, $parsedSigned->pages()[0]));
+assertSameValue(true, str_contains($signedStreams, '(2) Tj'), 'Text markers must still be stamped when a signature image is present.');
+assertSameValue(true, (bool)preg_match('/\/BrIm1 Do/', $signedStreams), 'The signature image must still be drawn.');
 
 // Zweitseite: nur die angesprochene Seite wird erweitert.
 $twoOut = $renderer->render(fixtureClassicTwoPages(), [

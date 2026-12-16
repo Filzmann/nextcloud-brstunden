@@ -43,14 +43,19 @@ namespace {
     foreach ($rules as $rule) $byPermission[$rule->permission] = $rule;
 
     assertSameValue([
+        'hours.overview.read-own',
         'hours.overview.read',
         'hours.entry.manage-own',
         'hours.payroll.export-own',
         'hours.payroll.export-foreign',
         'hours.reminders.read',
         'hours.entry.manage-foreign',
-    ], array_keys($byPermission), 'All six distinct BR-Stunden capabilities must be inventoried.');
-    assertSameValue('br-members', $byPermission['hours.overview.read']->condition->groupId, 'Die Übersicht muss standardmäßig an alle Mitglieder gebunden sein.');
+    ], array_keys($byPermission), 'All seven distinct BR-Stunden capabilities must be inventoried.');
+    assertSameValue('all', $byPermission['hours.overview.read-own']->condition->operator, 'Die eigene Zeile benötigt Mitgliedschaft UND Selbstbezug.');
+    assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.overview.read-own']->condition->children), 'Die eigene Zeile muss an die Mitgliedergruppe gebunden sein.');
+    assertSameValue('br-members', $byPermission['hours.overview.read-own']->condition->children[0]->groupId, 'Die eigene Zeile muss standardmäßig an alle Mitglieder gebunden sein.');
+    assertSameValue('any', $byPermission['hours.overview.read']->condition->operator, 'Fremde Zeilen müssen standardmäßig dem Vorsitz (inkl. Stellvertretung) vorbehalten sein.');
+    assertSameValue(['br-chair', 'br-deputy'], array_map(static fn($condition): ?string => $condition->groupId, $byPermission['hours.overview.read']->condition->children), 'Fremde Zeilen müssen Vorsitz und Stellvertretung umfassen.');
     assertSameValue('all', $byPermission['hours.entry.manage-own']->condition->operator, 'Eigene Einträge benötigen Mitgliedschaft UND Selbstbezug.');
     assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.entry.manage-own']->condition->children), 'Der Selbstbezug darf die Mitgliedschaft nicht ersetzen.');
     assertSameValue('all', $byPermission['hours.payroll.export-own']->condition->operator, 'Own payroll export must retain self scope.');

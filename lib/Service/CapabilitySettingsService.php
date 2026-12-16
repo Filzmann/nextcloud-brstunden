@@ -10,6 +10,7 @@ use OCA\BrStunden\AppInfo\Application;
 use OCP\IAppConfig;
 
 class CapabilitySettingsService {
+    public const OVERVIEW_READ_OWN = 'hours.overview.read-own';
     public const OVERVIEW_READ = 'hours.overview.read';
     public const ENTRY_MANAGE_OWN = 'hours.entry.manage-own';
     public const PAYROLL_EXPORT_OWN = 'hours.payroll.export-own';
@@ -18,6 +19,7 @@ class CapabilitySettingsService {
     public const ENTRY_MANAGE_FOREIGN = 'hours.entry.manage-foreign';
 
     public const CONFIG_KEYS = [
+        self::OVERVIEW_READ_OWN => 'permission_roles_overview_read_own',
         self::OVERVIEW_READ => 'permission_roles_overview_read',
         self::ENTRY_MANAGE_OWN => 'permission_roles_entry_manage_own',
         self::PAYROLL_EXPORT_OWN => 'permission_roles_payroll_export_own',
@@ -35,7 +37,10 @@ class CapabilitySettingsService {
     public const PERMISSION_ROLES = [BrGroupsService::ROLE_MEMBER, BrGroupsService::ROLE_CHAIR];
 
     public const DEFAULTS = [
-        self::OVERVIEW_READ => [BrGroupsService::ROLE_MEMBER],
+        // Positive Rechteformulierung: Mitglied sieht die eigene Zeile,
+        // der Vorsitz zusätzlich die fremden Zeilen der Jahresübersicht.
+        self::OVERVIEW_READ_OWN => [BrGroupsService::ROLE_MEMBER],
+        self::OVERVIEW_READ => [BrGroupsService::ROLE_CHAIR],
         self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
         self::PAYROLL_EXPORT_OWN => [BrGroupsService::ROLE_MEMBER],
         self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],

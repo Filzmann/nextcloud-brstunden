@@ -24,12 +24,17 @@ namespace {
     }
     final class PrivacyQueryBuilder {
         public array $bindings = [];
+        public array $columns = [];
         public ?int $limit = null;
         public PrivacyExpression $expression;
         public function __construct() { $this->expression = new PrivacyExpression(); }
         public function expr(): PrivacyExpression { return $this->expression; }
         public function createNamedParameter(mixed $value, mixed $type = null): array { $this->bindings[] = $value; return ['value'=>$value]; }
-        public function select(string ...$columns): self { return $this; }
+        public function select(string ...$columns): self
+        {
+            $this->columns = $columns;
+            return $this;
+        }
         public function from(string $table): self { return $this; }
         public function where(mixed $condition): self { return $this; }
         public function orderBy(string $column, string $direction): self { return $this; }
@@ -46,6 +51,10 @@ namespace {
     $rows = (new HourEntryRepository($connection))->findPrivacyEntriesForSubject('self', 3);
     if ($rows[0]['id'] !== 7 || $connection->query->bindings !== ['self', 'self'] || $connection->query->limit !== 3) {
         throw new RuntimeException('Privacy-Abfrage bindet Subject oder Limit nicht korrekt.');
+    }
+    if (!in_array('released_minutes', $connection->query->columns, true))
+    {
+        throw new RuntimeException('Released minutes must reach the subject-bound provider.');
     }
     $conditions = $connection->query->expression->orConditions;
     if (array_column($conditions, 1) !== ['user_id', 'updated_by_uid']) {

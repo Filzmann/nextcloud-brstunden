@@ -23,22 +23,45 @@ final class DocumentTemplateSettingsService {
 
     /** Markierbare Anker-Felder eines eigenen PDF-Formulars (Schlüssel sind fachliche IDs, UI-Labels liegen im Template). */
     public const ANCHOR_FIELDS = [
+        'member_last_name',
+        'member_first_name',
         'member_name',
         'member_address',
         'month_label',
+        'issue_place',
         'issue_date',
+        'organization_name',
+        'organization_address',
+        'intro_text',
+        'footer_text',
         'br_hours',
+        'released_hours',
         'fobi_hours',
         'total_hours',
+        'signature',
     ];
 
-    /** Anker-Felder, die ein eigenes PDF-Formular mindestens benötigt. */
-    public const ANCHOR_REQUIRED = [
-        'member_name',
-        'month_label',
-        'br_hours',
-        'fobi_hours',
-        'total_hours',
+    /** Anker-Felder, die ein eigenes PDF-Formular mindestens benötigt: keine Pflichtfelder, aber mindestens eine Markierung. */
+    public const ANCHOR_REQUIRED = [];
+
+    /** UI-Labels der Anker-Felder (Deutsch; Übersetzung über l10n-Katalog). */
+    public const ANCHOR_LABELS = [
+        'member_last_name' => 'Nachname',
+        'member_first_name' => 'Vorname',
+        'member_name' => 'Name, Vorname',
+        'member_address' => 'Adresse',
+        'month_label' => 'Monat',
+        'issue_place' => 'Ausstellungsort',
+        'issue_date' => 'Ausstellungsdatum',
+        'organization_name' => 'Organisationsname',
+        'organization_address' => 'Organisationsanschrift',
+        'intro_text' => 'Optionaler Einleitungstext',
+        'footer_text' => 'Optionaler Fußtext',
+        'br_hours' => 'BR-Stunden',
+        'released_hours' => 'davon freigestellt',
+        'fobi_hours' => 'Fortbildungsstunden',
+        'total_hours' => 'Stunden insgesamt',
+        'signature' => 'Unterschrift',
     ];
 
     /** @var list<string> */
@@ -57,6 +80,8 @@ final class DocumentTemplateSettingsService {
         'issue_place',
         'issue_date',
         'month_label',
+        'member_last_name',
+        'member_first_name',
         'member_name',
         'member_address',
         'template_version',
@@ -113,7 +138,7 @@ final class DocumentTemplateSettingsService {
         $highestVersion = $versions === [] ? 0 : max(array_keys($versions));
         $draft = $this->validDocument($state['draft'] ?? null, true);
         $version = $draft['version'] ?? ($highestVersion + 1);
-        $formConfig = $this->validateForm($form);
+        $formConfig = $this->validateForm($form, false);
         $document = $this->validateInput($input, (int)$version, $formConfig['formMode'] === self::FORM_MODE_CUSTOM);
         $document = array_merge($document, $formConfig);
 
@@ -128,6 +153,62 @@ final class DocumentTemplateSettingsService {
         return $this->state();
     }
 
+    /**
+     * Persistiert ein soeben hochgeladenes Formular sofort als Draft-Referenz,
+     * damit Upload und Datei auch ohne manuelles Speichern erhalten bleiben.
+     * Marker einer unveraenderten Datei bleiben erhalten, bei neuer Datei beginnen sie leer.
+     */
+    public function useUploadedForm(string $file): array {
+        if (preg_match('#^' . FormTemplateStorage::ROOT_FOLDER . '/[a-f0-9]{64}\\.pdf$#', $file) !== 1
+            || $this->formStorage === null || !$this->formStorage->exists($file)) {
+            throw new DomainException('Die hochgeladene PDF-Formular-Datei ist nicht verfügbar.');
+        }
+        $state = $this->load();
+        $versions = $this->validVersions($state);
+        $draft = $this->validDocument($state['draft'] ?? null, true);
+        $base = $draft ?? $this->approvedFrom($state, $versions);
+        $anchors = ($base['formMode'] ?? null) === self::FORM_MODE_CUSTOM
+            && ($base['formFile'] ?? null) === $file
+            && is_array($base['anchors'] ?? null) ? $base['anchors'] : [];
+        $formConfig = $this->validateForm([
+            'formMode' => self::FORM_MODE_CUSTOM,
+            'formFile' => $file,
+            'anchors' => $anchors,
+        ], false);
+
+        return $this->persistDraft($state, $versions, $draft, array_merge($base, $formConfig));
+    }
+
+    /**
+     * Persistiert nur die Formular-Konfiguration (Modus, Datei, Markierungen) im Entwurf.
+     * Die Dokument-Stammdaten stammen aus dem bestehenden Entwurf bzw. der freigegebenen Version.
+     *
+     * @param array<string,mixed>|null $form
+     * @return array<string,mixed>
+     */
+    public function saveFormDraft(?array $form = null): array {
+        $state = $this->load();
+        $versions = $this->validVersions($state);
+        $formConfig = $this->validateForm($form, false);
+        $draft = $this->validDocument($state['draft'] ?? null, true);
+        $base = $draft ?? $this->approvedFrom($state, $versions);
+
+        return $this->persistDraft($state, $versions, $draft, array_merge($base, $formConfig));
+    }
+
+    /** @param array<string,mixed> $state @param array<int,array<string,mixed>> $versions @param array<string,mixed>|null $draft @param array<string,mixed> $document @return array<string,mixed> */
+    private function persistDraft(array $state, array $versions, ?array $draft, array $document): array {
+        $document['version'] = $draft !== null ? (int)$draft['version'] : max(array_keys($versions)) + 1;
+        $this->persist([
+            'schemaVersion' => 2,
+            'approvedVersion' => $this->approvedFrom($state, $versions)['version'],
+            'versions' => $versions,
+            'draft' => $document,
+        ]);
+
+        return $this->state();
+    }
+
     public function approveDraft(): array {
         $state = $this->load();
         $versions = $this->validVersions($state);
@@ -135,6 +216,12 @@ final class DocumentTemplateSettingsService {
         if ($draft === null) {
             throw new DomainException('Es gibt keinen validierten Entwurf zur Freigabe.');
         }
+        // Pflicht-Markierungen sind erst bei der Freigabe vollstaendig Pflicht.
+        $this->validateForm($draft['formMode'] === self::FORM_MODE_CUSTOM ? [
+            'formMode' => self::FORM_MODE_CUSTOM,
+            'formFile' => $draft['formFile'] ?? null,
+            'anchors' => $draft['anchors'] ?? null,
+        ] : null, true);
         $version = (int)$draft['version'];
         if (isset($versions[$version])) {
             throw new DomainException('Die Vorlagenversion wurde bereits freigegeben und kann nicht überschrieben werden.');
@@ -254,9 +341,10 @@ final class DocumentTemplateSettingsService {
      * Validiert die optionale Formular-Konfiguration (eigenes PDF-Formular mit Anker-Punkten).
      *
      * @param array<string,mixed>|null $form
-     * @return array{formMode:string,formFile:?string,anchors:array<string,array{page:int,x:float,y:float,size:int,align:string}>}
+     * @param bool $requireAnchors im Entwurf duerfen Markierungen noch unvollstaendig sein; freigegebene Versionen brauchen alle Pflichtfelder
+     * @return array{formMode:string,formFile:?string,anchors:array<string,array{page:int,x:float,y:float,size:int,align:string,font?:string,width?:float,height?:float}>}
      */
-    private function validateForm(?array $form): array {
+    private function validateForm(?array $form, bool $requireAnchors = true): array {
         if ($form === null) {
             return $this->builtinForm();
         }
@@ -283,17 +371,20 @@ final class DocumentTemplateSettingsService {
             throw new DomainException('Die hochgeladene PDF-Formular-Datei ist nicht verfügbar.');
         }
         $anchors = $form['anchors'] ?? null;
-        if (!is_array($anchors) || $anchors === []) {
-            throw new DomainException('Für ein eigenes PDF-Formular müssen Markierungen für die Zahlenfelder gesetzt werden.');
+        if (!is_array($anchors) || ($anchors === [] && $requireAnchors)) {
+            throw new DomainException('Für ein eigenes PDF-Formular muss mindestens eine Markierung gesetzt werden.');
         }
+        $anchors = $anchors ?? [];
         $pages = $this->formPages($file);
         $normalized = [];
-        foreach ($anchors as $field => $anchor) {
+        foreach ($anchors as $field => $anchor)
+        {
             if (!is_string($field) || !in_array($field, self::ANCHOR_FIELDS, true)) {
                 throw new DomainException('Das Markierungsfeld ist nicht zulässig.');
             }
-            if (!is_array($anchor) || array_diff(array_keys($anchor), ['page', 'x', 'y', 'size', 'align']) !== []) {
-                throw new DomainException('Eine Markierung muss genau Seite, x, y, Schriftgröße und Ausrichtung enthalten.');
+            if (!is_array($anchor) || array_diff(array_keys($anchor), ['page', 'x', 'y', 'size', 'align', 'font', 'width', 'height']) !== [])
+            {
+                throw new DomainException('Eine Markierung ist unvollständig oder ungültig.');
             }
             $page = filter_var($anchor['page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $size = filter_var($anchor['size'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => PdfOverlayRenderer::MIN_FONT_SIZE, 'max_range' => PdfOverlayRenderer::MAX_FONT_SIZE]]);
@@ -301,7 +392,8 @@ final class DocumentTemplateSettingsService {
             $x = $anchor['x'] ?? null;
             $y = $anchor['y'] ?? null;
             if ($page === false || $size === false || !is_string($align) || !in_array($align, PdfOverlayRenderer::ALIGNMENTS, true)
-                || !is_numeric($x) || !is_numeric($y)) {
+                || !is_numeric($x) || !is_numeric($y) || !is_finite((float)$x) || !is_finite((float)$y))
+            {
                 throw new DomainException('Eine Markierung ist unvollständig oder ungültig.');
             }
             if ($page > count($pages)) {
@@ -318,13 +410,39 @@ final class DocumentTemplateSettingsService {
                 'size' => (int)$size,
                 'align' => $align,
             ];
-        }
-        foreach (self::ANCHOR_REQUIRED as $required) {
-            if (!isset($normalized[$required])) {
-                throw new DomainException('Für ein Zahlenfeld fehlt die Markierung.');
+            if (array_key_exists('font', $anchor))
+            {
+                if (!in_array($anchor['font'], PdfOverlayRenderer::FONTS, true))
+                {
+                    throw new DomainException('Eine Markierung ist unvollständig oder ungültig.');
+                }
+                $normalized[$field]['font'] = $anchor['font'];
+            }
+            if (array_key_exists('width', $anchor) || array_key_exists('height', $anchor))
+            {
+                $width = $anchor['width'] ?? null;
+                $height = $anchor['height'] ?? null;
+                if (!is_numeric($width) || !is_numeric($height)
+                    || !is_finite((float)$width) || !is_finite((float)$height)
+                    || (float)$width <= 0 || (float)$height <= 0)
+                {
+                    throw new DomainException('Eine Markierung ist unvollständig oder ungültig.');
+                }
+                $left = (float)$x - match ($align)
+                {
+                    'right' => (float)$width,
+                    'center' => (float)$width / 2,
+                    default => 0,
+                };
+                // Ausrichtung und Basislinie legen die Unterkante des Rahmens fest.
+                if ($left < 0 || $left + (float)$width > $box['width'] + 1e-8 || (float)$y + (float)$height > $box['height'] + 1e-8)
+                {
+                    throw new DomainException('Eine Markierung liegt außerhalb der Formular-Seite.');
+                }
+                $normalized[$field]['width'] = (float)$width;
+                $normalized[$field]['height'] = (float)$height;
             }
         }
-
         return [
             'formMode' => self::FORM_MODE_CUSTOM,
             'formFile' => $file,
@@ -375,7 +493,7 @@ final class DocumentTemplateSettingsService {
      * Formular-Informationen für die Admin-Oberfläche zum gerade bearbeiteten Dokument.
      *
      * @param array<string,mixed> $document
-     * @return array{mode:string,file:?string,sha256:?string,size:?int,pages:list<array{width:float,height:float}>,anchors:array<string,array{page:int,x:float,y:float,size:int,align:string}>,fields:list<string>,required:list<string>}
+     * @return array{mode:string,file:?string,sha256:?string,size:?int,pages:list<array{width:float,height:float}>,anchors:array<string,array{page:int,x:float,y:float,size:int,align:string,font?:string,width?:float,height?:float}>,fields:list<string>,required:list<string>}
      */
     private function formInfo(array $document): array {
         $mode = ($document['formMode'] ?? null) === self::FORM_MODE_CUSTOM ? self::FORM_MODE_CUSTOM : self::FORM_MODE_BUILTIN;
@@ -430,7 +548,7 @@ final class DocumentTemplateSettingsService {
             } elseif ($storedMode !== null && $storedMode !== self::FORM_MODE_BUILTIN) {
                 return null;
             }
-            $formConfig = $this->validateForm($form);
+            $formConfig = $this->validateForm($form, !$allowDraft);
             $document = $this->validateInput($input, (int)$version, $formConfig['formMode'] === self::FORM_MODE_CUSTOM);
             if (($stored['headerMode'] ?? null) === 'legacy-image' && (int)$version === 1) {
                 $document['headerMode'] = 'legacy-image';

@@ -17,7 +17,10 @@ Enthalten:
   konfiguriert, werden vorhandene BR-Identitätsgruppen der
   Organisationsdefinition (`flz_organization` V1) übernommen; die App
   funktioniert aber auch komplett ohne andere Apps (Standalone).
-- Monatliche Stundeneintraege pro BR-Mitglied, getrennt nach BR-Stunden und FoBi-Stunden.
+- Monatliche Stundeneinträge pro BR-Mitglied, getrennt nach BR-Stunden und FoBi-Stunden.
+  Das optionale Feld „davon freigestellt“ erfasst einen Teil der BR-Stunden.
+  Einträge ohne diese Angabe zeigen ein leeres Feld. Die Summen verwenden
+  weiterhin die BR- und FoBi-Stunden.
 - Jahresuebersicht mit Monaten als Spalten und BR-Mitgliedern als Zeilen.
 - Fehlende Monate je Mitglied.
 - Background-Job, der am letzten Tag des Monats Erinnerungs-E-Mails an Mitglieder mit fehlenden Monaten vorbereitet und versendet.
@@ -31,11 +34,16 @@ Enthalten:
   Auswahlfelder den semantischen BR-Rollen zugeordnet. Die Rollen-Gruppen
   werden dort ebenfalls app-lokal gepflegt; technische Gruppen-IDs werden
   nicht als Berechtigung gespeichert.
-- Die PDF-Abrechnung verwendet ein generisches, organisationsneutrales
-  Standardformular; im Adminbereich kann alternativ ein eigenes PDF-Formular
-  hochgeladen und pro Zahlenfeld die Eintragsstelle markiert werden. Die
-  Markierungen werden versioniert mit dem Dokument-Entwurf gespeichert und
-  erst nach Freigabe verwendet.
+- Das organisationsneutrale Standardformular der PDF-Abrechnung enthält ein
+  Feld für freigestellte Stunden. Für eigene PDF-Formulare lässt sich dieses
+  Feld optional über die Markierung `released_hours` zuordnen.
+- Im Adminbereich lassen sich Markierungen in der PDF-Vorschau verschieben
+  und am Griff des Rahmens in der Größe ändern; die Rahmen zeigen
+  Beispieltexte. Schriftart, Schriftgröße und Löschen stehen in der
+  Menüspalte rechts vom Dokument. Die Koordinatentabelle bleibt per Tastatur
+  bedienbar. Upload und Markierungen werden sofort persistent im Entwurf
+  gespeichert; die Freigabe verlangt mindestens eine Markierung und erst die
+  freigegebene Version erzeugt Abrechnungen.
 
 Die App besitzt keinen fachlichen Nextcloud-Admin-Bypass: Auch native
 Administrierende erhalten ohne fachliche Rolle keine Stundenrechte. Daher ist

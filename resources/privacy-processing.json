@@ -11,7 +11,7 @@
    },
    "data_categories": [
     "Nextcloud-UID der betroffenen Person und UID der zuletzt bearbeitenden Person",
-    "Jahr, Monat, Minuten für BR-Arbeit und Fortbildung",
+    "Jahr, Monat, Minuten für BR-Arbeit mit optionalem freigestelltem Anteil und Fortbildung",
     "Freiwillige Notiz mit möglichen Angaben zu Drittpersonen",
     "Technische Erstellungs- und Änderungszeitpunkte"
    ],
@@ -34,10 +34,11 @@
     {
      "category": "Betroffenes BR-Mitglied",
      "allowed_disclosures": [
-      "Eigene Monatswerte, Fortbildungszeiten und Notizen"
+      "Eigene Monatswerte einschließlich des optionalen freigestellten Anteils, Fortbildungszeiten und Notizen"
      ],
      "conditions": [
-      "Serverseitig gebundenes Nextcloud-User-Subject"
+      "Serverseitig gebundenes Nextcloud-User-Subject",
+      "Freigestellter Anteil in der Jahresantwort nur mit Bearbeitungsrecht für eigene Einträge"
      ]
     },
     {
@@ -46,7 +47,8 @@
       "Für die Stundenverwaltung erforderliche Einträge im freigegebenen Scope"
      ],
      "conditions": [
-      "Serverseitig geprüfte BR-Mitgliedschaft und Fachberechtigung"
+      "Serverseitig geprüfte BR-Mitgliedschaft und Fachberechtigung",
+      "Freigestellter Anteil in der Jahresantwort nur mit Recht zur Fremdkorrektur"
      ]
     }
    ],
@@ -252,9 +254,10 @@
    },
    "data_categories": [
     "Nextcloud-UID im Dateinamen, Anzeigename und Profiladresse",
-    "Jahr, Monat, BR-Minuten, Fortbildungsminuten und Gesamtsumme",
+    "Jahr, Monat, BR-Minuten mit optionalem freigestelltem Anteil, Fortbildungsminuten und Gesamtsumme",
     "Erzeugungsdatum der Abrechnung",
     "Vorlagenversion und Ausgabelocale",
+    "Optional übermittelte grafische Unterschrift (JPEG, max. 1 MiB), nur im Speicher der laufenden Download-Anfrage",
     "Transient erzeugter PDF-Inhalt ohne app-eigene Dateiablage"
    ],
    "data_subjects": [
@@ -269,30 +272,30 @@
     "BR-Vorsitz und Stellvertretung für Abrechnungen anderer BR-Mitglieder mit gesonderter Fachberechtigung"
    ],
    "recipients": [
-     {
-       "category": "Betroffene Person",
-       "allowed_disclosures": [
-         "Eigene monatliche Stundenabrechnung zum unmittelbaren Download"
-       ],
-       "conditions": [
-         "Serverseitige Berechtigungsprüfung beim Download"
-       ]
-     },
-     {
-       "category": "Fachlich berechtigte BR-Funktionsträger*innen",
-       "allowed_disclosures": [
-         "Stundenabrechnung betroffener Personen im Rahmen der fachlichen BR-Berechtigung"
-       ],
-       "conditions": [
-         "Serverseitig geprüfte BR-Rolle"
-       ]
-     },
-     {
-       "category": "Weitergabe nach dem Download außerhalb der App",
-       "allowed_disclosures": [
-         "Wird von der App weder initiiert noch kontrolliert; eine nachgelagerte Weitergabe ist kundenlokal (z. B. BR-Vereinbarung) zu regeln"
-       ]
-     }
+    {
+     "category": "Betroffene Person",
+     "allowed_disclosures": [
+      "Eigene monatliche Stundenabrechnung zum unmittelbaren Download"
+     ],
+     "conditions": [
+      "Serverseitige Berechtigungsprüfung beim Download"
+     ]
+    },
+    {
+     "category": "Fachlich berechtigte BR-Funktionsträger*innen",
+     "allowed_disclosures": [
+      "Stundenabrechnung betroffener Personen im Rahmen der fachlichen BR-Berechtigung"
+     ],
+     "conditions": [
+      "Serverseitig geprüfte BR-Rolle"
+     ]
+    },
+    {
+     "category": "Weitergabe nach dem Download außerhalb der App",
+     "allowed_disclosures": [
+      "Wird von der App weder initiiert noch kontrolliert; eine nachgelagerte Weitergabe ist kundenlokal (z. B. BR-Vereinbarung) zu regeln"
+     ]
+    }
    ],
    "data_sources": [
     "Nextcloud-Benutzerprofil des betroffenen BR-Mitglieds",
@@ -316,7 +319,7 @@
    "retention": {
     "policy_id": "payroll_pdf_transient_download",
     "trigger": "Abschluss der unmittelbaren Downloadantwort",
-    "duration_or_deadline": "Nur für die laufende Antwort; keine app-eigene Dokumentpersistenz",
+    "duration_or_deadline": "Nur für die laufende Antwort; keine app-eigene Dokumentpersistenz. Eine hochgeladene Unterschrift wird ausschließlich in-memory verarbeitet und weder in AppData noch in Logs noch in temporären App-Dateien abgelegt (PHP-Upload-Tempfile wird nach der Antwort von PHP entfernt)",
     "action": "delete",
     "conditions_or_holds": [
      "Eine Ablage oder Weitergabe außerhalb der App benötigt einen eigenen Speicher-, Rechte-, Empfänger- und Retentionvertrag.",
@@ -451,6 +454,107 @@
     "BR-Stunden",
     "BRStunden-AppConfig",
     "BRStunden-AppData (form-templates)"
+   ]
+  },
+  {
+   "processing_id": "profile_address_maintenance",
+   "name": "Pflege der Profiladresse durch das BR-Mitglied über BR-Stunden",
+   "controller": {
+    "component": "BR-Stunden",
+    "business_owner": "Betroffene Person selbst; die Adresse liegt im Nextcloud-Benutzerprofil und nicht in app-eigener Ablage"
+   },
+   "data_categories": [
+    "Postanschrift (Profiladresse) des BR-Mitglieds"
+   ],
+   "data_subjects": [
+    "Angemeldetes BR-Mitglied, das seine eigene Adresse einträgt"
+   ],
+   "purposes": [
+    "Bereitstellung der Adresse für die persönliche PDF-Abrechnung (Marker member_address) und Ableitung des Ausstellungsorts (PLZ + Ort)"
+   ],
+   "access_roles": [
+    "Nur die betroffene Person selbst kann die Adresse über BR-Stunden ändern; Lesen erfolgt nur zur Erzeugung der eigenen bzw. fachlich berechtigten Abrechnung"
+   ],
+   "recipients": [
+    {
+     "category": "Betroffene Person",
+     "allowed_disclosures": [
+      "Eigene Adresse im eigenen Profil und in der eigenen Abrechnung"
+     ],
+     "conditions": [
+      "Sichtbarkeit des Profil-Eintrags; Default „nur ich“ (SCOPE_PRIVATE)"
+     ]
+    },
+    {
+     "category": "Fachlich berechtigte BR-Funktionsträger*innen",
+     "allowed_disclosures": [
+      "Adresse im Rahmen einer fachlich berechtigten Abrechnung eines anderen BR-Mitglieds"
+     ],
+     "conditions": [
+      "Serverseitig geprüfte BR-Rolle mit gesonderter Fachberechtigung"
+     ]
+    }
+   ],
+   "data_sources": [
+    "Vom BR-Mitglied in BR-Stunden eingegebene Adresse",
+    "Nextcloud-Benutzerprofil (IAccountManager PROPERTY_ADDRESS)"
+   ],
+   "legal_basis": {
+    "status": "PRIVACY-DECISION-REQUIRED",
+    "affected_data": "Postanschrift im Nextcloud-Benutzerprofil",
+    "planned_processing": "Speicherung der Adresse mit Default-Sichtbarkeit „nur ich“ zur Verwendung in der eigenen Abrechnung",
+    "missing_decision": "Rechtsgrundlage und Erforderlichkeit der Adresse für die Abrechnung",
+    "reason": "Die Rechtsgrundlage ist fachlich und rechtlich zu entscheiden.",
+    "technical_impact": "Keine freigegebene Rechtsgrundlage wird behauptet.",
+    "privacy_preserving_alternative": "Adresse freiwillig; die Abrechnung kann ohne Adresse erzeugt werden, wenn kein member_address-Marker gesetzt ist.",
+    "responsible_party": "ungeklärt",
+    "blocking": false
+   },
+   "retention": {
+    "policy_id": "nextcloud_profile_address",
+    "trigger": "Löschung oder Änderung durch die betroffene Person im Nextcloud-Profil",
+    "duration_or_deadline": "Die Adresse verbleibt im Nextcloud-Benutzerprofil, solange die betroffene Person sie dort belässt; BR-Stunden führt keine eigene Kopie.",
+    "action": "delete",
+    "conditions_or_holds": [
+     "Die App speichert die Adresse ausschließlich im Nextcloud-Profil (kein app-eigener Speicher)."
+    ]
+   },
+   "logging": {
+    "audit_requirements": [
+     "Adressänderungen ohne Adressinhalt diagnostizierbar halten"
+    ],
+    "personal_data_policy": "Keine Adressinhalte in technische Logs übernehmen."
+   },
+   "backup": {
+    "relevance": "not_applicable",
+    "restore_handling": "BR-Stunden speichert keine Adresse in app-eigenen Daten; das Nextcloud-Profil folgt den Nextcloud-Backup-Regeln."
+   },
+   "exports_and_reports": {
+    "article_15_relevance": "Die Adresse ist über den Nextcloud-PersonalDataProvider des Profils auskunftsfähig; BR-Stunden repliziert sie nicht.",
+    "other_outputs": [
+     "Eintrag der Adresse in der PDF-Abrechnung (siehe payroll_pdf_generation)"
+    ],
+    "minimization": "Die Adresse ist optional; sie wird nur gespeichert, wenn die betroffene Person sie einträgt, und nur für Abrechnungen verwendet."
+   },
+   "data_subject_rights": {
+    "article_15": "Die Adresse ist als Teil des Nextcloud-Benutzerprofils über die Profil-Auskunft verfügbar.",
+    "rectification": "Die betroffene Person ändert die Adresse selbst in BR-Stunden oder direkt im Nextcloud-Profil.",
+    "restriction": "Keine app-eigene Ablage; eine Einschränkung im Profil liegt bei der betroffenen Person.",
+    "erasure_or_anonymization": "Löschung der Adresse im Nextcloud-Profil durch die betroffene Person; BR-Stunden hält keine Kopie."
+   },
+   "international_transfers": "Keine Übermittlung durch die App; die Adresse verbleibt im Nextcloud-Benutzerprofil.",
+   "automated_decisions": "Keine; die Adresse wird nur manuell durch die betroffene Person gepflegt und zur Textersetzung verwendet.",
+   "special_safeguards": [
+    "Schreibzugriff nur für das angemeldete BR-Mitglied selbst (serverseitige Mitgliedschaftsprüfung)",
+    "CSRF-geschützter Endpunkt (PUT /api/profile/address)",
+    "Default-Sichtbarkeit des Profil-Eintrags „nur ich“ (SCOPE_PRIVATE); ein bereits gesetzter Sichtbarkeits-Scope bleibt erhalten",
+    "Keine app-eigene Adressablage; Speicherung ausschließlich im Nextcloud-Benutzerprofil",
+    "Adressinhalte gelangen nicht in Logs"
+   ],
+   "systems": [
+    "Nextcloud",
+    "BR-Stunden",
+    "Nextcloud-Benutzerprofil (Accounts)"
    ]
   }
  ]

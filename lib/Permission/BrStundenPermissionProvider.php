@@ -34,7 +34,8 @@ final class BrStundenPermissionProvider implements PermissionProvider {
         $groups = $this->source->groupIds();
         $assignments = $this->source->assignments();
         $definitions = [
-            [CapabilitySettingsService::OVERVIEW_READ, $this->t('Stundenübersicht'), $this->t('Jahresübersicht'), $this->t('Stunden aller BR-Mitglieder lesen'), $this->t('Übersicht lesen'), 'all-member-hours', false],
+            [CapabilitySettingsService::OVERVIEW_READ_OWN, $this->t('Stundenübersicht'), $this->t('Eigene Zeile'), $this->t('Nur die eigene Zeile in der Jahresübersicht sehen'), $this->t('Eigene Zeile sehen'), 'own-row', true],
+            [CapabilitySettingsService::OVERVIEW_READ, $this->t('Stundenübersicht'), $this->t('Fremde Zeilen'), $this->t('Die Zeilen aller anderen BR-Mitglieder in der Jahresübersicht sehen'), $this->t('Fremde Zeilen sehen'), 'foreign-rows', false],
             [CapabilitySettingsService::ENTRY_MANAGE_OWN, 'Stundeneintrag', $this->t('Eigener Monatswert'), $this->t('Eigene vergangene Monate anlegen, ändern und löschen'), $this->t('Eigenen Eintrag verwalten'), 'own-month', true],
             [CapabilitySettingsService::PAYROLL_EXPORT_OWN, 'Abrechnung', $this->t('Eigene PDF-Abrechnung'), $this->t('Eigene Monatsabrechnung erzeugen'), $this->t('Eigene Abrechnung exportieren'), 'own-payroll', true],
             [CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN, 'Abrechnung', $this->t('Fremde PDF-Abrechnung'), $this->t('Monatsabrechnung eines anderen BR-Mitglieds erzeugen'), $this->t('Fremde Abrechnung exportieren'), 'foreign-payroll', false],

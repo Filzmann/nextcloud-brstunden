@@ -9,6 +9,7 @@ const ELEMENT_IDS = [
     'brs-entry-form',
     'brs-entry-month',
     'brs-entry-hours',
+    'brs-entry-released-hours',
     'brs-entry-fobi-hours',
     'brs-entry-note',
     'brs-save-entry',
@@ -102,6 +103,7 @@ function freshScenario(permissions) {
     await member.run();
     assert.strictEqual(member.elements.get('brs-entry-month').disabled, false);
     assert.strictEqual(member.elements.get('brs-entry-hours').disabled, false);
+    assert.strictEqual(member.elements.get('brs-entry-released-hours').disabled, false);
     assert.strictEqual(member.elements.get('brs-entry-fobi-hours').disabled, false);
     assert.strictEqual(member.elements.get('brs-entry-note').disabled, false);
     assert.strictEqual(member.elements.get('brs-save-entry').disabled, false);
@@ -113,6 +115,7 @@ function freshScenario(permissions) {
     });
     await outsider.run();
     assert.strictEqual(outsider.elements.get('brs-entry-hours').disabled, true);
+    assert.strictEqual(outsider.elements.get('brs-entry-released-hours').disabled, true);
     assert.strictEqual(outsider.elements.get('brs-entry-fobi-hours').disabled, true);
     assert.strictEqual(outsider.elements.get('brs-entry-note').disabled, true);
     assert.strictEqual(outsider.elements.get('brs-save-entry').disabled, true);
