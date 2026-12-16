@@ -63,6 +63,7 @@
                         data-can-edit="${editable ? '1' : '0'}"
                         data-can-export="${exportable ? '1' : '0'}"
                         data-br-hours="${entry ? format.esc(entry.brHours ?? entry.hours) : ''}"
+                        data-released-hours="${format.esc(entry?.releasedHours ?? '')}"
                         data-fobi-hours="${entry ? format.esc(entry.fobiHours ?? 0) : '0'}"
                         data-note="${format.esc(note)}"
                         title="${format.esc(note)}"
@@ -103,8 +104,16 @@
             `;
         }).join('');
 
+        const rowCount = (overview.rows || []).length;
+        const hint = overview.ownRowOnly
+            ? `<p class="brs-hint">${translate('brstunden', 'Sie sehen hier nur Ihre eigene Zeile. Mit der Berechtigung „Fremde Zeilen sehen“ werden alle BR-Mitglieder angezeigt.')}</p>`
+            : rowCount === 0
+                ? `<p class="brs-hint">${translate('brstunden', 'Für die Jahresübersicht fehlt Ihnen die Berechtigung „Eigene Zeile sehen“.')}</p>`
+                : '';
+
         return `
             <h2>${translate('brstunden', 'Jahresübersicht')} ${format.esc(overview.year)}</h2>
+            ${hint}
             <div class="brs-table-wrap" data-persistent-horizontal-scroll>
                 <table class="brs-table">
                     <thead><tr>${header}</tr></thead>

@@ -17,16 +17,22 @@ final class PdfOverlayRenderer
         'right',
         'center',
     ];
+    public const FONTS = [
+        'Helvetica',
+        'Times-Roman',
+        'Courier',
+    ];
     public const MIN_FONT_SIZE = 6;
     public const MAX_FONT_SIZE = 28;
 
     public function __construct(private readonly PdfParser $parser) {}
 
     /**
-     * @param list<array{field:string,page:int,x:float,y:float,size:int,align:string}> $anchors
+     * @param list<array{field:string,page:int,x:float,y:float,size:int,align:string,font?:string,width?:float,height?:float}> $anchors
      * @param array<string,string> $values Feldname => anzuzeigender Text; leere Werte werden übersprungen
+     * @param array{data:string,width:int,height:int,page:int,x:float,y:float,w:float,h:float}|null $image optionales JPEG (nur im Speicher, nie persistiert)
      */
-    public function render(string $pdfBytes, array $anchors, array $values): string
+    public function render(string $pdfBytes, array $anchors, array $values, ?array $image = null): string
     {
         $doc = $this->parser->parse($pdfBytes);
         if ($doc->isEncrypted()) {
@@ -47,38 +53,55 @@ final class PdfOverlayRenderer
             return $pdfBytes;
         }
 
-        $fontRegularName = $this->uniqueFontName($byPage, $pages, 'BrF1');
-        $fontBoldName = $this->uniqueFontName($byPage, $pages, 'BrF2');
+        // Bestehende Versionen behalten ihre Ressourcennamen und Objektfolge.
+        $fonts = [self::FONTS[0] => 'BrF1', 'Helvetica-Bold' => 'BrF2'];
+        foreach ($byPage as $pageAnchors)
+        {
+            foreach ($pageAnchors as $anchor)
+            {
+                if (isset($anchor['font']))
+                {
+                    $fonts[$anchor['font']] ??= 'BrF' . (count($fonts) + 1);
+                }
+            }
+        }
         $nextNum = $doc->size();
         /** @var array<int,array{0:int,1:mixed}> $newObjects num => [gen, wert] */
         $newObjects = [];
-        $fontRegularNum = $nextNum++;
-        $fontBoldNum = $nextNum++;
-        $newObjects[$fontRegularNum] = [0, [
-            'Type' => new PdfName('Font'),
-            'Subtype' => new PdfName('Type1'),
-            'BaseFont' => new PdfName('Helvetica'),
-            'Encoding' => new PdfName('WinAnsiEncoding'),
-        ]];
-        $newObjects[$fontBoldNum] = [0, [
-            'Type' => new PdfName('Font'),
-            'Subtype' => new PdfName('Type1'),
-            'BaseFont' => new PdfName('Helvetica-Bold'),
-            'Encoding' => new PdfName('WinAnsiEncoding'),
-        ]];
+        $fontEntries = [];
+        foreach ($fonts as $family => $base)
+        {
+            $name = $this->uniqueFontName($byPage, $pages, $base);
+            $fonts[$family] = $name;
+            $fontEntries[$name] = new PdfRef($nextNum, 0);
+            $newObjects[$nextNum++] = [0, [
+                'Type' => new PdfName('Font'),
+                'Subtype' => new PdfName('Type1'),
+                'BaseFont' => new PdfName($family),
+                'Encoding' => new PdfName('WinAnsiEncoding'),
+            ]];
+        }
 
         foreach ($byPage as $pageIndex => $pageAnchors) {
             $page = $pages[$pageIndex - 1];
             $ops = '';
-            foreach ($pageAnchors as $anchor) {
-                $width = PdfTextOps::textWidth($anchor['value'], $anchor['size'], false);
+            foreach ($pageAnchors as $anchor)
+            {
+                // Alte Punktmarken behalten den bisherigen, geschätzten Versatz.
+                $font = $anchor['font'] ?? self::FONTS[0];
+                $width = isset($anchor['font'])
+                    ? PdfTextOps::fontWidth($anchor['value'], $anchor['size'], $font)
+                    : PdfTextOps::textWidth($anchor['value'], $anchor['size'], false);
                 $x = match ($anchor['align']) {
                     'right' => $anchor['x'] - $width,
                     'center' => $anchor['x'] - ($width / 2),
                     default => $anchor['x'],
                 };
-                $ops .= PdfTextOps::textOp($x, $anchor['y'], $anchor['value'], $fontRegularName, $anchor['size']) . "\n";
+                $ops .= PdfTextOps::textOp($x, $anchor['y'], $anchor['value'], $fonts[$font], $anchor['size']) . "\n";
             }
+            // Der Grafiksustand des Original-Streams wird geerbt; ohne explizite
+            // Farbe wuerde z.B. ein weisser Fuellton am Streamende den Text unsichtbar machen.
+            $ops = "q\n0 0 0 rg\n0 0 0 RG\n" . $ops . "Q\n";
             $streamNum = $nextNum++;
             $newObjects[$streamNum] = [0, new PdfStream(['Length' => strlen($ops)], $ops)];
 
@@ -89,22 +112,94 @@ final class PdfOverlayRenderer
                 throw new \InvalidArgumentException('Eine Markierung ist unvollständig oder ungültig.');
             }
             $dict['Contents'] = [...array_values($refs), new PdfRef($streamNum, 0)];
-            $fontEntries = [
-                $fontRegularName => new PdfRef($fontRegularNum, 0),
-                $fontBoldName => new PdfRef($fontBoldNum, 0),
-            ];
-            $dict['Resources'] = $this->mergeResources($doc, $page->resources, $fontEntries, $newObjects);
+            $dict['Resources'] = $this->mergeResources($doc, $page->resources, $fontEntries, [], $newObjects);
             $newObjects[$page->num] = [$page->gen, $dict];
+        }
+
+        if ($image !== null) {
+            $this->appendImage($doc, $pages, $image, $nextNum, $newObjects);
         }
 
         return $this->append($doc, $newObjects);
     }
 
     /**
-     * @param list<array{field:string,page:int,x:float,y:float,size:int,align:string}> $anchors
+     * Bettet ein JPEG als XObject in die Zielseite ein. Die Bilddaten verlassen den Speicher nicht.
+     *
+     * @param list<PdfPage> $pages
+     * @param array{data:string,width:int,height:int,page:int,x:float,y:float,w:float,h:float} $image
+     * @param array<int,array{0:int,1:mixed}> $newObjects
+     */
+    private function appendImage(PdfDocument $doc, array $pages, array $image, int &$nextNum, array &$newObjects): void
+    {
+        $pageIndex = (int)$image['page'];
+        if ($pageIndex < 1 || $pageIndex > count($pages)) {
+            throw new \InvalidArgumentException('Die Unterschrift liegt außerhalb der Formular-Seite.');
+        }
+        $page = $pages[$pageIndex - 1];
+        $imgNum = $nextNum++;
+        $newObjects[$imgNum] = [0, new PdfStream([
+            'Type' => new PdfName('XObject'),
+            'Subtype' => new PdfName('Image'),
+            'Width' => (int)$image['width'],
+            'Height' => (int)$image['height'],
+            'ColorSpace' => new PdfName('DeviceRGB'),
+            'BitsPerComponent' => 8,
+            'Filter' => new PdfName('DCTDecode'),
+            'Length' => strlen($image['data']),
+        ], $image['data'])];
+
+        $name = $this->uniqueImageName($page, 'BrIm1');
+        $ops = sprintf(
+            'q %s 0 0 %s %s %s cm /%s Do Q',
+            PdfTextOps::number((float)$image['w']),
+            PdfTextOps::number((float)$image['h']),
+            PdfTextOps::number((float)$image['x']),
+            PdfTextOps::number((float)$image['y']),
+            $name
+        );
+        $streamNum = $nextNum++;
+        $newObjects[$streamNum] = [0, new PdfStream(['Length' => strlen($ops)], $ops . "\n")];
+
+        $dict = $newObjects[$page->num][1] ?? $page->dict;
+        $contents = $dict['Contents'] ?? $page->contents;
+        $refs = $contents === null ? [] : ($contents instanceof PdfRef ? [$contents] : $contents);
+        if (!is_array($refs)) {
+            throw new \InvalidArgumentException('Das PDF-Dokument wird nicht unterstützt oder ist beschädigt.');
+        }
+        $dict['Contents'] = [...array_values($refs), new PdfRef($streamNum, 0)];
+        $dict['Resources'] = $this->mergeResources($doc, $dict['Resources'] ?? $page->resources, [], [$name => new PdfRef($imgNum, 0)], $newObjects);
+        $newObjects[$page->num] = [$page->gen, $dict];
+    }
+
+    private function uniqueImageName(PdfPage $page, string $base): string
+    {
+        $used = [];
+        $resolved = $this->parser->resolve($page->resources);
+        if (is_array($resolved) && !array_is_list($resolved)) {
+            $xobj = $this->parser->resolve($resolved['XObject'] ?? null);
+            if (is_array($xobj) && !array_is_list($xobj)) {
+                foreach (array_keys($xobj) as $name) {
+                    $used[(string)$name] = true;
+                }
+            }
+        }
+        if (!isset($used[$base])) {
+            return $base;
+        }
+        $i = 2;
+        while (isset($used[$base . 'x' . $i])) {
+            $i += 1;
+        }
+
+        return $base . 'x' . $i;
+    }
+
+    /**
+     * @param list<array{field:string,page:int,x:float,y:float,size:int,align:string,font?:string,width?:float,height?:float}> $anchors
      * @param array<string,string> $values
      * @param list<PdfPage> $pages
-     * @return array<int,list<array{field:string,value:string,page:int,x:float,y:float,size:int,align:string}>> seitenbasiert (1-basiert)
+     * @return array<int,list<array{field:string,value:string,page:int,x:float,y:float,size:int,align:string,font?:string,width?:float,height?:float}>> seitenbasiert (1-basiert)
      */
     private function groupAnchors(array $anchors, array $values, array $pages): array
     {
@@ -116,7 +211,8 @@ final class PdfOverlayRenderer
             $y = (float)($anchor['y'] ?? 0);
             $size = (int)($anchor['size'] ?? 0);
             $align = (string)($anchor['align'] ?? '');
-            if ($field === '') {
+            if ($field === '' || (array_key_exists('font', $anchor) && !in_array($anchor['font'], self::FONTS, true)))
+            {
                 throw new \InvalidArgumentException('Eine Markierung ist unvollständig oder ungültig.');
             }
             if ($page < 1 || $page > count($pages)) {
@@ -144,7 +240,7 @@ final class PdfOverlayRenderer
                 'y' => $y,
                 'size' => $size,
                 'align' => $align,
-            ];
+            ] + array_intersect_key($anchor, ['font' => true]);
         }
         ksort($byPage);
 
@@ -152,7 +248,7 @@ final class PdfOverlayRenderer
     }
 
     /**
-     * @param array<int,list<array{field:string,value:string,page:int,x:float,y:float,size:int,align:string}>> $byPage
+     * @param array<int,list<array{field:string,value:string,page:int,x:float,y:float,size:int,align:string,font?:string,width?:float,height?:float}>> $byPage
      * @param list<PdfPage> $pages
      */
     private function uniqueFontName(array $byPage, array $pages, string $base): string
@@ -183,21 +279,33 @@ final class PdfOverlayRenderer
 
     /**
      * @param array<string,mixed> $fontEntries neue Font-Einträge (Name => PdfRef)
+     * @param array<string,mixed> $xobjectEntries neue XObject-Einträge (Name => PdfRef)
      * @param array<int,array{0:int,1:mixed}> $newObjects wird um ersetzte Ressourcen-/Font-Objekte ergänzt
      */
-    private function mergeResources(PdfDocument $doc, mixed $resources, array $fontEntries, array &$newObjects): mixed
+    private function mergeResources(PdfDocument $doc, mixed $resources, array $fontEntries, array $xobjectEntries, array &$newObjects): mixed
     {
         if ($resources === null) {
-            return ['Font' => $fontEntries];
+            $new = [];
+            if ($fontEntries !== []) {
+                $new['Font'] = $fontEntries;
+            }
+            if ($xobjectEntries !== []) {
+                $new['XObject'] = $xobjectEntries;
+            }
+
+            return $new;
         }
         if ($resources instanceof PdfRef) {
             $resNum = $resources->num;
-            $resObj = $doc->object($resNum);
+            // Bereits angehängte Aenderungen an diesem Objekt gewinnt gegen das Original,
+            // sonst wuerde ein zweiter Merge (z.B. Signaturbild nach Text) fruehere Eintraege verlieren.
+            $resObj = $newObjects[$resNum][1] ?? $doc->object($resNum);
             if (!is_array($resObj) || array_is_list($resObj)) {
                 throw new \InvalidArgumentException('Das PDF-Dokument wird nicht unterstützt oder ist beschädigt.');
             }
             $newRes = $resObj;
             $newRes['Font'] = $this->mergeFontDict($doc, $resObj['Font'] ?? null, $fontEntries, $newObjects);
+            $newRes['XObject'] = $this->mergeXObjectDict($doc, $resObj['XObject'] ?? null, $xobjectEntries, $newObjects);
             $newObjects[$resNum] = [$doc->genOf($resNum), $newRes];
 
             return new PdfRef($resNum, $resources->gen);
@@ -205,8 +313,34 @@ final class PdfOverlayRenderer
         if (is_array($resources) && !array_is_list($resources)) {
             $newRes = $resources;
             $newRes['Font'] = $this->mergeFontDict($doc, $resources['Font'] ?? null, $fontEntries, $newObjects);
+            $newRes['XObject'] = $this->mergeXObjectDict($doc, $resources['XObject'] ?? null, $xobjectEntries, $newObjects);
 
             return $newRes;
+        }
+        throw new \InvalidArgumentException('Das PDF-Dokument wird nicht unterstützt oder ist beschädigt.');
+    }
+
+    /** @param array<string,mixed> $xobjectEntries @param array<int,array{0:int,1:mixed}> $newObjects */
+    private function mergeXObjectDict(PdfDocument $doc, mixed $xobject, array $xobjectEntries, array &$newObjects): mixed
+    {
+        if ($xobjectEntries === []) {
+            return $xobject;
+        }
+        if ($xobject === null) {
+            return $xobjectEntries;
+        }
+        if ($xobject instanceof PdfRef) {
+            $num = $xobject->num;
+            $obj = $newObjects[$num][1] ?? $doc->object($num);
+            if (!is_array($obj) || array_is_list($obj)) {
+                throw new \InvalidArgumentException('Das PDF-Dokument wird nicht unterstützt oder ist beschädigt.');
+            }
+            $newObjects[$num] = [$doc->genOf($num), $obj + $xobjectEntries];
+
+            return new PdfRef($num, $xobject->gen);
+        }
+        if (is_array($xobject) && !array_is_list($xobject)) {
+            return $xobject + $xobjectEntries;
         }
         throw new \InvalidArgumentException('Das PDF-Dokument wird nicht unterstützt oder ist beschädigt.');
     }
@@ -219,7 +353,7 @@ final class PdfOverlayRenderer
         }
         if ($font instanceof PdfRef) {
             $num = $font->num;
-            $obj = $doc->object($num);
+            $obj = $newObjects[$num][1] ?? $doc->object($num);
             if (!is_array($obj) || array_is_list($obj)) {
                 throw new \InvalidArgumentException('Das PDF-Dokument wird nicht unterstützt oder ist beschädigt.');
             }

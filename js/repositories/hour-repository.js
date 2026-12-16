@@ -25,6 +25,13 @@
             return this.request('/api/reminders/preview');
         }
 
+        saveAddress(address) {
+            return this.request('/api/profile/address', {
+                method: 'PUT',
+                body: JSON.stringify({ address })
+            });
+        }
+
         payrollPdfUrl(year, month, userId) {
             const query = userId ? '?userId=' + this.encode(userId) : '';
             return OC.generateUrl('/apps/brstunden/api/entries/' + this.encode(year) + '/' + this.encode(month) + '/payroll.pdf') + query;

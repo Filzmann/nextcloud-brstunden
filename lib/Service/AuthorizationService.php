@@ -24,8 +24,10 @@ class AuthorizationService {
     public function can(string $capability): bool {
         $uid = $this->currentUserId();
         foreach ($this->settings->rolesFor($capability) as $role) {
-            $groupId = $this->groups->groupIdForRole($role);
-            if ($groupId !== null && $this->groupManager->isInGroup($uid, $groupId)) return true;
+            // Die Rolle Vorsitz umfasst die Stellvertretung (Stv. wird wie Vorsitz gewertet).
+            foreach ($this->groups->groupIdsForRole($role) as $groupId) {
+                if ($this->groupManager->isInGroup($uid, $groupId)) return true;
+            }
         }
         return false;
     }

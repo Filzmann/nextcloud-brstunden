@@ -62,9 +62,28 @@ class ApiController extends Controller {
     }
 
     #[NoAdminRequired]
-    public function saveEntry(int $year, int $month, string $hours = '', string $fobiHours = '', string $note = '', ?string $userId = null): DataResponse {
+    public function saveEntry(
+        int $year,
+        int $month,
+        string $hours = '',
+        string $fobiHours = '',
+        string $note = '',
+        ?string $userId = null,
+        ?string $releasedHours = null,
+    ): DataResponse
+    {
         return $this->responder->respond(
-            fn(): array => $this->hours->saveEntry($year, $month, $hours, $fobiHours, $note, $userId),
+            function () use ($year, $month, $hours, $fobiHours, $note, $userId, $releasedHours): array|DataResponse
+            {
+                try
+                {
+                    return $this->hours->saveEntry($year, $month, $hours, $fobiHours, $note, $userId, $releasedHours);
+                }
+                catch (\InvalidArgumentException $e)
+                {
+                    return $this->responder->error($this->t($e->getMessage()), Http::STATUS_BAD_REQUEST);
+                }
+            },
             [$this->logger, 'error'],
             'save_entry',
             ['year' => $year, 'month' => $month]
@@ -98,6 +117,64 @@ class ApiController extends Controller {
             return new DataResponse([
                 'ok' => false,
                 'message' => $this->t('Die Abrechnung konnte nicht erzeugt werden. Details stehen im Nextcloud-Log.'),
+            ], Http::STATUS_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * PDF-Abrechnung mit optionaler grafischer Unterschrift (JPEG, max. 1 MiB).
+     * Die Unterschrift wird ausschließlich im Speicher der laufenden Anfrage verarbeitet
+     * und nirgends dauerhaft abgelegt (PHP-Upload-Tempfile wird nach der Antwort entfernt).
+     */
+    #[NoAdminRequired]
+    public function payrollPdfSigned(int $year, int $month, ?string $userId = null): Response {
+        $file = $_FILES['signature'] ?? null;
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)($file['tmp_name'] ?? ''))) {
+            return new DataResponse(['ok' => false, 'message' => $this->t('Es wurde keine Unterschrift übertragen.')], Http::STATUS_BAD_REQUEST);
+        }
+        if ((int)$file['size'] > 1048576) {
+            return new DataResponse(['ok' => false, 'message' => $this->t('Die Unterschrift darf maximal 1 MiB groß sein.')], Http::STATUS_BAD_REQUEST);
+        }
+        $bytes = file_get_contents((string)$file['tmp_name']);
+        if ($bytes === false || $bytes === '') {
+            return new DataResponse(['ok' => false, 'message' => $this->t('Die Unterschrift konnte nicht gelesen werden.')], Http::STATUS_BAD_REQUEST);
+        }
+        try {
+            $pdf = $this->payrollPdf->createForUser($userId ?? $this->members->currentUserId(), $year, $month, $bytes);
+
+            return new DataDownloadResponse($pdf['content'], $pdf['filename'], $pdf['contentType']);
+        } catch (\InvalidArgumentException $e) {
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
+        } catch (\DomainException $e) {
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_FORBIDDEN);
+        } catch (\Throwable $e) {
+            $this->logger->error('payroll_pdf_signed', $e, ['year' => $year, 'month' => $month]);
+
+            return new DataResponse([
+                'ok' => false,
+                'message' => $this->t('Die Abrechnung konnte nicht erzeugt werden. Details stehen im Nextcloud-Log.'),
+            ], Http::STATUS_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Speichert die Profil-Adresse des angemeldeten BR-Mitglieds.
+     * Bewusst ohne NoCSRFRequired: schreibender Endpunkt im AppFramework-Standard.
+     */
+    #[NoAdminRequired]
+    public function saveAddress(string $address = ''): DataResponse {
+        try {
+            $saved = $this->members->saveCurrentUserAddress($address);
+
+            return new DataResponse(['ok' => true, 'address' => $saved['address'], 'place' => $saved['place']]);
+        } catch (\DomainException $e) {
+            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
+        } catch (\Throwable $e) {
+            $this->logger->error('save_address', $e);
+
+            return new DataResponse([
+                'ok' => false,
+                'message' => $this->t('Die Adresse konnte nicht gespeichert werden. Details stehen im Nextcloud-Log.'),
             ], Http::STATUS_INTERNAL_SERVER_ERROR);
         }
     }

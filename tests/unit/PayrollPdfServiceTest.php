@@ -26,10 +26,11 @@ $members = new class extends BrMemberService {
 };
 $entries = new class extends HourEntryStore {
     public array $lookups = [];
+    public ?int $releasedMinutes = 45;
     public function __construct() {}
     public function findForUserMonth(string $userId, int $year, int $month): ?HourEntry {
         $this->lookups[] = compact('userId', 'year', 'month');
-        return new HourEntry(1, $userId, $year, $month, 90, 30, '', 'member', '2026-07-03', '2026-07-03');
+        return new HourEntry(1, $userId, $year, $month, 90, 30, '', 'member', '2026-07-03', '2026-07-03', $this->releasedMinutes);
     }
 };
 $authorization = new class extends AuthorizationService {
@@ -47,6 +48,31 @@ $pdf = $service->createForUser('member', 2026, 7);
 assertSameValue('br-stunden-abrechnung-member-2026-07.pdf', $pdf['filename'], 'Authorized chair/deputy export must target the selected member.');
 assertSameValue(true, str_contains($pdf['content'], 'Mitglied Test'), 'The foreign payroll must contain the target member name.');
 assertSameValue(true, str_contains($pdf['content'], 'Beispielweg 2'), 'The foreign payroll must contain the target member address.');
+
+assertSameValue(true, str_contains($pdf['content'], 'Td (0,75) Tj'), 'The released time must appear in the builtin PDF.');
+assertSameValue(true, str_contains($pdf['content'], '226.00 Td (2) Tj'), 'Released minutes must not inflate the PDF total.');
+$entries->releasedMinutes = 0;
+$zero = $service->createForUser('member', 2026, 7);
+assertSameValue(true, str_contains($zero['content'], '550.00 Td (0) Tj'), 'The release box must show explicit zero.');
+$entries->releasedMinutes = null;
+$blank = $service->createForUser('member', 2026, 7);
+assertSameValue(false, str_contains($blank['content'], '550.00 Td ('), 'The release box must stay blank for old entries.');
+
+// Grafische Unterschrift: JPEG nur im Speicher, wird als DCTDecode-Bild eingebettet
+$jpeg = file_get_contents(__DIR__ . '/../../img/abrechnung-header.jpg');
+assertSameValue(true, $jpeg !== false && str_starts_with($jpeg, "\xFF\xD8"), 'The test fixture must be a JPEG.');
+$signed = $service->createForUser('member', 2026, 7, $jpeg);
+assertSameValue(true, str_contains($signed['content'], '/Subtype /Image'), 'A signed payroll must embed an image XObject.');
+assertSameValue(true, str_contains($signed['content'], '/Filter /DCTDecode'), 'The signature must be embedded as JPEG (DCTDecode).');
+assertSameValue(true, str_contains($signed['content'], 'cm /Im2 Do'), 'The signature must be drawn at the fixed signature area.');
+assertSameValue(false, str_contains($pdf['content'], '/DCTDecode'), 'A payroll without signature must not contain an image.');
+$invalid = false;
+try {
+    $service->createForUser('member', 2026, 7, 'kein-bild');
+} catch (\InvalidArgumentException) {
+    $invalid = true;
+}
+assertSameValue(true, $invalid, 'A non-JPEG signature must be rejected.');
 
 $authorization->deny = true;
 $lookupsBefore = $entries->lookups;

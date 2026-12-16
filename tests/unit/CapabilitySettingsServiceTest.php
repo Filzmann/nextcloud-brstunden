@@ -23,17 +23,21 @@ namespace {
     };
 
     $settings = new CapabilitySettingsService($config);
-    assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::OVERVIEW_READ), 'BS1 must default to every BR member.');
+    assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::OVERVIEW_READ_OWN), 'Die eigene Zeile muss standardmäßig jedem BR-Mitglied offenstehen.');
+    assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::OVERVIEW_READ), 'Fremde Zeilen müssen standardmäßig dem Vorsitz vorbehalten sein.');
     assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::ENTRY_MANAGE_OWN), 'BS2 must default to every BR member.');
     assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::PAYROLL_EXPORT_OWN), 'BS3 own export must default to every BR member.');
-    assertSameValue([BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY], $settings->rolesFor(CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN), 'BS3 foreign export must default to chair and deputy.');
-    assertSameValue([BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY], $settings->rolesFor(CapabilitySettingsService::REMINDER_DASHBOARD), 'BS4 must default to chair and deputy.');
+    assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN), 'BS3 foreign export must default to chair; the deputy group is treated as chair.');
+    assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::REMINDER_DASHBOARD), 'BS4 must default to chair; the deputy group is treated as chair.');
     assertSameValue([], $settings->rolesFor(CapabilitySettingsService::ENTRY_MANAGE_FOREIGN), 'BS5 must be disabled by default.');
 
     $updated = $settings->update([
         CapabilitySettingsService::ENTRY_MANAGE_FOREIGN => [BrGroupsService::ROLE_DEPUTY, BrGroupsService::ROLE_DEPUTY],
     ]);
-    assertSameValue([BrGroupsService::ROLE_DEPUTY], $updated[CapabilitySettingsService::ENTRY_MANAGE_FOREIGN], 'Assignments must be normalized and persisted by semantic role.');
+    assertSameValue([BrGroupsService::ROLE_CHAIR], $updated[CapabilitySettingsService::ENTRY_MANAGE_FOREIGN], 'A deputy assignment must be normalized to chair because the deputy group is treated as chair.');
+
+    $config->values['brstunden'][CapabilitySettingsService::CONFIG_KEYS[CapabilitySettingsService::REMINDER_DASHBOARD]] = json_encode([BrGroupsService::ROLE_DEPUTY]);
+    assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::REMINDER_DASHBOARD), 'A stored deputy assignment must be read as chair because the deputy group is treated as chair.');
 
     $thrown = false;
     try {

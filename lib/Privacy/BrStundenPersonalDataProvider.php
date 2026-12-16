@@ -83,6 +83,9 @@ final class BrStundenPersonalDataProvider implements PersonalDataProvider {
             attributes: [
                 'Zeitraum' => $period,
                 'BR-Arbeit' => $this->hours((int)$row['minutes']),
+                ...isset($row['released_minutes']) ? [
+                    $this->t('davon freigestellt') => $this->hours((int)$row['released_minutes']),
+                ] : [],
                 'Fortbildung' => $this->hours((int)$row['fobi_minutes']),
                 $this->t('Notiz') => (string)($row['note'] ?? ''),
                 $this->t('Erstellt am') => self::dateValue($row['created_at'] ?? ''),

@@ -8,25 +8,36 @@ use OCA\BrStunden\AppInfo\Application;
 use OCA\BrStunden\Service\BrGroupsService;
 use OCA\BrStunden\Service\CapabilitySettingsService;
 use OCA\BrStunden\Service\DocumentTemplateSettingsService;
+use OCA\BrStunden\Service\LocaleService;
+use OCA\BrStunden\Vendor\Filzmann\Shared\Service\BrRoleGroupDetector;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IGroupManager;
 use OCP\Settings\ISettings;
 
 final class Admin implements ISettings {
+    private BrRoleGroupDetector $detector;
+
     public function __construct(
         private CapabilitySettingsService $settings,
         private BrGroupsService $groups,
         private DocumentTemplateSettingsService $documentSettings,
+        private LocaleService $locale,
         private IGroupManager $groupManager,
-    ) {}
+    ) {
+        $this->detector = new BrRoleGroupDetector($groupManager);
+    }
     public function getForm(): TemplateResponse {
         $configured = $this->groups->configuredGroups();
         return new TemplateResponse(Application::APP_ID, 'admin', [
             'assignments' => $this->settings->current(),
             'roleSource' => $this->groups->snapshot(),
             'configuredGroups' => $configured,
+            'detectedGroups' => $this->detector->detect(),
             'groupOptions' => $this->groupOptions($configured),
             'documentState' => $this->documentSettings->state(),
+            'outputLocale' => $this->locale->outputLocale(),
+            'configuredLocale' => $this->locale->configuredLocale(),
+            'supportedLocales' => LocaleService::SUPPORTED_LOCALES,
         ]);
     }
 

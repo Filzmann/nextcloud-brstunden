@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\BrStunden\Repository;
 
 use DateTimeImmutable;
+use OCA\BrStunden\Model\HourAmount;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -59,7 +60,7 @@ class HourEntryRepository {
     /** @return list<array<string, mixed>> */
     public function findPrivacyEntriesForSubject(string $userId, int $limit): array {
         $qb = $this->db->getQueryBuilder();
-        $qb->select('id', 'user_id', 'entry_year', 'entry_month', 'minutes', 'fobi_minutes', 'note', 'created_at', 'updated_at', 'updated_by_uid')
+        $qb->select('id', 'user_id', 'entry_year', 'entry_month', 'minutes', 'released_minutes', 'fobi_minutes', 'note', 'created_at', 'updated_at', 'updated_by_uid')
             ->from(self::TABLE)
             ->where($qb->expr()->orX(
                 $qb->expr()->eq('user_id', $qb->createNamedParameter($userId)),
@@ -71,9 +72,22 @@ class HourEntryRepository {
         return $qb->executeQuery()->fetchAll();
     }
 
-    public function upsert(string $userId, int $year, int $month, int $minutes, int $fobiMinutes, string $note, string $updatedByUid): void {
+    public function upsert(
+        string $userId,
+        int $year,
+        int $month,
+        int $minutes,
+        int $fobiMinutes,
+        string $note,
+        string $updatedByUid,
+        ?int $releasedMinutes = null,
+        bool $clearReleased = false,
+    ): void
+    {
+        HourAmount::assertReleasedMinutes($minutes, $releasedMinutes);
         $existing = $this->findForUserMonth($userId, $year, $month);
         $now = new DateTimeImmutable();
+        $releasedType = $releasedMinutes === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT;
 
         if ($existing === null) {
             $qb = $this->db->getQueryBuilder();
@@ -83,6 +97,7 @@ class HourEntryRepository {
                     'entry_year' => $qb->createNamedParameter($year, IQueryBuilder::PARAM_INT),
                     'entry_month' => $qb->createNamedParameter($month, IQueryBuilder::PARAM_INT),
                     'minutes' => $qb->createNamedParameter($minutes, IQueryBuilder::PARAM_INT),
+                    'released_minutes' => $qb->createNamedParameter($releasedMinutes, $releasedType),
                     'fobi_minutes' => $qb->createNamedParameter($fobiMinutes, IQueryBuilder::PARAM_INT),
                     'note' => $qb->createNamedParameter($note),
                     'created_at' => $qb->createNamedParameter($now, IQueryBuilder::PARAM_DATE),
@@ -102,7 +117,25 @@ class HourEntryRepository {
             ->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_DATE))
             ->set('updated_by_uid', $qb->createNamedParameter($updatedByUid))
             ->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$existing['id'], IQueryBuilder::PARAM_INT)));
-        $qb->executeStatement();
+        if ($releasedMinutes !== null || $clearReleased)
+        {
+            $qb->set('released_minutes', $qb->createNamedParameter($releasedMinutes, $releasedType));
+            $qb->executeStatement();
+            return;
+        }
+
+        // Ältere Clients übermitteln keinen Anteil. Das Update prüft die Grenze
+        // am aktuellen Datensatz, auch bei einer parallelen Berichtigung.
+        $qb->andWhere($qb->expr()->orX(
+            $qb->expr()->isNull('released_minutes'),
+            $qb->expr()->lte('released_minutes', $qb->createNamedParameter($minutes, IQueryBuilder::PARAM_INT)),
+        ));
+        if ($qb->executeStatement() === 0)
+        {
+            // Auch ein unverändertes Update kann null betroffene Zeilen melden.
+            $current = $this->findForUserMonth($userId, $year, $month);
+            HourAmount::assertReleasedMinutes($minutes, isset($current['released_minutes']) ? (int)$current['released_minutes'] : null);
+        }
     }
 
     public function deleteForUserMonth(string $userId, int $year, int $month): void {

@@ -22,6 +22,45 @@ Retention-Policies und zweckgebundene Sperren.
 - Personenbezogene Stunden- und Bearbeitungsbezüge werden ausschließlich über
   den öffentlichen Datenschutzprovider projiziert.
 
+### Freigestellte BR-Zeit
+
+„davon freigestellt“ ist ein freiwilliger Anteil der BR-Minuten eines
+Monatseintrags. Es gelten dieselben Zielpersonen, Bearbeitungsrechte,
+Monatsgrenzen, Eingabe- und Rundungsregeln wie für die BR-Stunden.
+Der Anteil liegt zwischen null und den BR-Minuten einschließlich.
+Er ändert weder BR-, FoBi- und Gesamtsummen noch die Ermittlung fehlender
+Monate. Das Löschen des Monatseintrags entfernt auch den Anteil.
+
+Das Formular sendet `releasedHours`. Eine leere Zeichenfolge löscht die
+Angabe, eine ausdrückliche Null bleibt erhalten. Fehlt der Parameter,
+bleibt der gespeicherte Wert bestehen. Ein zu hoher Anteil verhindert die
+gesamte Änderung, auch wenn ein älterer Client nur die BR-Zeit reduziert.
+Die Jahresantwort enthält `releasedMinutes` und `releasedHours` nur für
+Einträge, die der aktuelle Nutzer bearbeiten darf. Das reine Leserecht
+für die Übersicht und das PDF-Recht genügen dafür nicht. Die Abrechnung
+verwendet den gespeicherten Wert im Rahmen des bestehenden Exportrechts.
+Die personenbezogene Auskunft gibt ihn nur für eigene Einträge aus.
+Es gelten die Fristen der BR-Stunden aus `monthly_hours_management`.
+
+**Upgrade ab Store-Version 0.4.4.** Das nächste Paket benötigt gemäß
+ADR 0005 eine neue MINOR-Version. Vor Einsatz des neuen Codes ergänzt
+`Version000004Date202612160001` die Tabelle `brs_hour_entries` in einem
+additiven Schemaschritt um `released_minutes INTEGER NULL`. Nach einer
+Unterbrechung kann der Schritt erneut laufen. Eine bereits vorhandene
+Spalte bleibt unverändert. Ohne Backfill bleiben alte Einträge einschließlich
+Nullstunden und unplausibler Altwerte unangetastet, der Anteil ist unbekannt.
+Primärschlüssel, eindeutige Zuordnung zu Mitglied, Jahr und Monat sowie
+Indizes bleiben erhalten. Die bisherige Version kann die Spalte ignorieren.
+Beim Rückbau bleibt sie bestehen. Vor erneuter Freigabe müssen zwischenzeitlich
+mit altem Code geänderte Monatswerte auf widersprüchliche Anteile geprüft werden.
+
+Ein Insert oder Update schreibt alle übergebenen Werte gemeinsam in
+einer Anweisung. Bei konkurrierenden vollständigen Änderungen gilt die
+letzte erfolgreiche Änderung. Bei ausgelassenem Anteil prüft das Update
+die Grenze am aktuellen Datensatz, ohne den Anteil zu überschreiben.
+Gleichzeitige Erstanlagen werden durch den eindeutigen Index begrenzt.
+Nach einem Konflikt ist der aktuelle Monat vor dem erneuten Speichern zu laden.
+
 ## App-lokales Browserbundle
 
 Die zustandslosen Browserbausteine `ApiClient`, `Model`, `Repository`,
@@ -66,7 +105,7 @@ Ausführungs-/Restorevertrag bleiben ausdrücklich offen.
 
 Die versionierte Dokumentkonfiguration liegt als ein validierter JSON-Zustand
 in der Nextcloud-AppConfig von BRStunden. Sie ist die einzige Quelle für
-Organisationsname, Organisationsanschrift, Ausstellungsort sowie optionale
+Organisationsname, Organisationsanschrift, Ausstellungsort (Fallback) sowie optionale
 Einleitungs- und Fußtexte. Freigegebene Versionen sind unveränderlich; ein
 Entwurf reserviert die nächste Version, beeinflusst aber keine Abrechnung.
 Die Freigabe schreibt Version und Freigabezeiger gemeinsam. Ist der Zeiger
@@ -98,15 +137,39 @@ Jede Dokumentversion hat einen `formMode`:
   Version 1) bleibt gültig und unverändert.
 - `custom-pdf`: Die Administration lädt ein eigenes PDF-Formular hoch. Es wird
   content-addressiert (`<sha256>.pdf`) in der BRStunden-AppData unter
-  `form-templates/` abgelegt; der AppConfig-Zustand referenziert nur den Hash.
+  `form-templates/` abgelegt und die Dateireferenz sofort persistent im
+  Dokumententwurf gespeichert; der AppConfig-Zustand referenziert nur den Hash.
   Nicht mehr referenzierte Dateien werden beim Persistieren entfernt.
 
 Beim `custom-pdf`-Modus markiert die Administration pro Anker-Feld
-(`member_name`, `member_address`, `month_label`, `issue_date`, `br_hours`,
-`fobi_hours`, `total_hours`) eine Eintragsstelle (Seite, x, y in PDF-Punkten,
-Schriftgröße, Ausrichtung links/rechts/zentriert). Pflichtfelder sind Name,
-Monat und die drei Stundensummen. Die Markierungen liegen ausschließlich in der
-versionierten Dokumentkonfiguration; sie enthalten keine Dateiinhalte.
+(`member_last_name`, `member_first_name`, `member_name`, `member_address`,
+`month_label`, `issue_place`, `issue_date`, `organization_name`,
+`organization_address`, `intro_text`, `footer_text`, `br_hours`,
+`released_hours`, `fobi_hours`, `total_hours`) eine Eintragsstelle mit Seite,
+x und y in PDF-Punkten, Schriftgröße und Ausrichtung. Es gibt keine
+Pflichtfelder; `released_hours` ist optional und bleibt bei unbekannter
+Freistellung leer. Die optionale Schriftart `font` sowie `width` und `height`
+als Paar beschreiben Schrift und Rahmen. Bestehende Anker behalten ihre
+Koordinaten und ohne Schriftangabe Helvetica.
+Die Markierungen liegen ausschließlich in der versionierten
+Dokumentkonfiguration und enthalten keine Dateiinhalte. Upload und jede
+Markierungsänderung (Position, Größe, Schrift, Löschen) werden serverseitig
+sofort im Entwurf persistiert (`PUT /api/document-settings/form`), auch bei
+unvollständigen Markierungen; die Freigabe verlangt lediglich mindestens eine
+Markierung und bleibt einziger Weg zu einer abrechnungsfähigen Version.
+
+In der Admin-Vorschau sitzen die Optionen der ausgewählten Markierung in einer
+Menüspalte rechts vom Dokument (Schriftart, Schriftgröße, Löschen); die Rahmen
+zeigen synthetische Beispieltexte des jeweiligen Felds in der gewählten Schrift
+und Größe. Verschieben und Größenänderung erfolgen per Zeiger direkt am Rahmen,
+die Koordinatentabelle bleibt vollständig per Tastatur bedienbar.
+
+Die grafische Unterschrift des Mitglieds (JPEG, max. 1 MiB) wird über
+`POST /api/entries/{year}/{month}/payroll.pdf` (CSRF-geschützt) übertragen,
+ausschließlich im Speicher der laufenden Anfrage verarbeitet und als DCTDecode-Bild
+in die PDF überlagert (Standardformular: feste Fläche oberhalb der Unterschrift-Linie;
+eigenes Formular: optionaler Anker `signature`). Es erfolgt keine dauerhafte Ablage;
+das PHP-Upload-Tempfile wird nach der Antwort entfernt.
 
 Das Rendering überlagert die Werte per inkrementellem PDF-Update
 (`lib/Pdf/`): Der Parser liest klassische xref-Tabellen, xref-Streams,
@@ -140,12 +203,14 @@ Rechte- oder Administrationsgrenze neu bewertet.
 
 ## Rechte
 
-Die semantischen Rollen `member`, `chair` und `deputy` sind app-lokal und
-unabhängig: Die Administration ordnet jeder Rolle im nativen Adminbereich
-eine vorhandene Nextcloud-Gruppe zu (`br_role_groups` in der eigenen
-AppConfig). BRStunden speichert davon getrennt je Fachberechtigung die
-zugeordneten Rollen; beliebige Gruppen-IDs außerhalb dieser Zuordnung und
-Freitexteingaben sind unzulässig.
+Die semantischen Gruppenrollen `member`, `chair` und `deputy` sind app-lokal
+und unabhängig: Die Administration ordnet jeder Rolle im nativen Adminbereich
+als Combobox eine vorhandene Nextcloud-Gruppe zu (`br_role_groups` in der
+eigenen AppConfig). Die Rechteunterscheidung kennt nur die Berechtigungsrollen
+`member` und `chair`; die Stellvertretung (`deputy`) wird serverseitig wie der
+Vorsitz gewertet (`BrGroupsService::groupIdsForRole`). BRStunden speichert davon
+getrennt je Fachberechtigung die zugeordneten Berechtigungsrollen; beliebige
+Gruppen-IDs außerhalb dieser Zuordnung und Freitexteingaben sind unzulässig.
 
 Auflösung Rolle → Gruppe (in dieser Reihenfolge):
 
@@ -164,10 +229,11 @@ Auflösung Rolle → Gruppe (in dieser Reihenfolge):
 
 Der Standard ist:
 
-- Jahresübersicht lesen, eigene Stunden verwalten und eigene Abrechnung
-  exportieren: alle BR-Mitglieder;
-- fremde Abrechnung exportieren und Reminder-Vorschau lesen: Vorsitz und
-  Stellvertretung;
+- eigene Zeile in der Jahresübersicht sehen, eigene Stunden verwalten und
+  eigene Abrechnung exportieren: alle BR-Mitglieder;
+- fremde Zeilen in der Jahresübersicht sehen, fremde Abrechnung exportieren
+  und Reminder-Vorschau lesen: Vorsitz
+  (die Stellvertretung wird wie der Vorsitz gewertet);
 - fremde Stunden korrigieren: keine Rolle, also standardmäßig deaktiviert.
 
 Eigenrechte werden zusätzlich durch den Self-Scope begrenzt. Fremdzugriffe

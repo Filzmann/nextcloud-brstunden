@@ -18,12 +18,16 @@ class HoursService {
     }
 
     public function state(): array {
-        $this->authorization->assertCan(CapabilitySettingsService::OVERVIEW_READ);
+        $this->members->assertCurrentUserIsMember();
         $currentYear = $this->calendar->currentYear();
         $currentMonth = $this->calendar->currentMonth();
 
         return [
-            'currentUser' => ['uid' => $this->members->currentUserId()],
+            'currentUser' => [
+                'uid' => $this->members->currentUserId(),
+                'address' => $this->members->currentUserAddress(),
+                'place' => $this->members->placeForUser($this->members->currentUserId()),
+            ],
             'members' => $this->members->members(),
             'months' => $this->calendar->monthOptions(),
             'defaultYear' => $currentYear,
@@ -37,13 +41,22 @@ class HoursService {
     }
 
     public function yearOverview(int $year): array {
-        $this->authorization->assertCan(CapabilitySettingsService::OVERVIEW_READ);
+        $this->members->assertCurrentUserIsMember();
         $this->calendar->assertValidYear($year);
 
-        return $this->buildYearOverview($year);
+        return $this->buildYearOverview($year, ...$this->overviewVisibility());
     }
 
-    public function saveEntry(int $year, int $month, string|int|float $hours, string|int|float|null $fobiHours, string $note, ?string $userId = null): array {
+    public function saveEntry(
+        int $year,
+        int $month,
+        string|int|float $hours,
+        string|int|float|null $fobiHours,
+        string $note,
+        ?string $userId = null,
+        string|int|float|null $releasedHours = null,
+    ): array
+    {
         $this->calendar->assertValidYear($year);
         $this->calendar->assertValidMonth($month);
         $this->assertNotFutureMonth($year, $month);
@@ -54,9 +67,21 @@ class HoursService {
         $minutes = HourAmount::fromInput($hours)->minutes();
         $fobiMinutes = HourAmount::fromOptionalInput($fobiHours)->minutes();
         $this->assertPlausibleMonthlyTotal($minutes, $fobiMinutes);
-        $this->entries->save($uid, $year, $month, $minutes, $fobiMinutes, trim($note), $actorUid);
+        $releasedMinutes = trim((string)$releasedHours) === '' ? null : HourAmount::fromInput($releasedHours)->minutes();
+        HourAmount::assertReleasedMinutes($minutes, $releasedMinutes);
+        $this->entries->save(
+            $uid,
+            $year,
+            $month,
+            $minutes,
+            $fobiMinutes,
+            trim($note),
+            $actorUid,
+            $releasedMinutes,
+            $releasedHours !== null && $releasedMinutes === null,
+        );
 
-        return $this->buildYearOverview($year);
+        return $this->buildYearOverview($year, ...$this->overviewVisibility());
     }
 
     public function deleteEntry(int $year, int $month, ?string $userId = null): array {
@@ -68,7 +93,21 @@ class HoursService {
         $this->authorization->assertCanManageEntryFor($uid);
         $this->entries->delete($uid, $year, $month);
 
-        return $this->buildYearOverview($year);
+        return $this->buildYearOverview($year, ...$this->overviewVisibility());
+    }
+
+    /**
+     * Sichtbarkeit der Jahresübersicht als positive Rechte: volle Übersicht bei
+     * „Fremde Zeilen sehen“, nur die eigene Zeile bei „Eigene Zeile sehen“.
+     *
+     * @return array{0: bool, 1: bool} [volle Übersicht, eigene Zeile sichtbar]
+     */
+    private function overviewVisibility(): array
+    {
+        return [
+            $this->authorization->can(CapabilitySettingsService::OVERVIEW_READ),
+            $this->authorization->can(CapabilitySettingsService::OVERVIEW_READ_OWN),
+        ];
     }
 
     public function missingMonthsForUser(string $userId, int $year, int $untilMonth): array {
@@ -90,8 +129,21 @@ class HoursService {
         return $missing;
     }
 
-    private function buildYearOverview(int $year): array {
+    private function buildYearOverview(int $year, bool $fullOverview = true, bool $ownRowVisible = true): array
+    {
+        $actorUid = $this->members->currentUserId();
+        $permissions = $this->authorization->currentPermissions();
         $members = $this->members->members();
+        if (!$fullOverview) {
+            // Ohne „Fremde Zeilen sehen“ darf nur die eigene Zeile ausgeliefert
+            // werden; ohne „Eigene Zeile sehen“ gar keine Zeile.
+            $members = $ownRowVisible
+                ? array_values(array_filter(
+                    $members,
+                    static fn(array $member): bool => $member['uid'] === $actorUid,
+                ))
+                : [];
+        }
         $uids = array_map(static fn(array $member): string => $member['uid'], $members);
         $entries = $this->entries->forUsersInYear($uids, $year);
         $entryMap = [];
@@ -103,6 +155,9 @@ class HoursService {
         $rows = [];
         foreach ($members as $member) {
             $uid = $member['uid'];
+            $manageCapability = $uid === $actorUid
+                ? CapabilitySettingsService::ENTRY_MANAGE_OWN
+                : CapabilitySettingsService::ENTRY_MANAGE_FOREIGN;
             $months = [];
             $totalMinutes = 0;
             $fobiTotalMinutes = 0;
@@ -113,6 +168,10 @@ class HoursService {
                     $totalMinutes += $entry->minutes;
                     $fobiTotalMinutes += $entry->fobiMinutes;
                     $months[$month] = $entry->toArray();
+                    if (!($permissions[$manageCapability] ?? false))
+                    {
+                        unset($months[$month]['releasedHours'], $months[$month]['releasedMinutes']);
+                    }
                 } else {
                     $months[$month] = null;
                 }
@@ -133,11 +192,12 @@ class HoursService {
         return [
             'year' => $year,
             'months' => $this->calendar->monthOptions(),
-            'currentUser' => ['uid' => $this->members->currentUserId()],
+            'currentUser' => ['uid' => $actorUid],
             'currentYear' => $this->calendar->currentYear(),
             'currentMonth' => $this->calendar->currentMonth(),
             'editableUntilMonth' => $this->calendar->editableUntilMonth($year),
-            'permissions' => $this->authorization->currentPermissions(),
+            'permissions' => $permissions,
+            'ownRowOnly' => !$fullOverview && $ownRowVisible,
             'rows' => $rows,
         ];
     }

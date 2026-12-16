@@ -186,6 +186,9 @@ namespace {
     assertSameValue('BR-Stunden: fehlende Monate eintragen', $mailer->messages[0]->subject, 'Reminder mail should use the expected subject.');
     assertSameValue(true, str_contains($mailer->messages[0]->body, 'Februar, Juli'), 'Reminder mail should list missing month labels.');
     assertSameValue(true, str_contains($mailer->messages[0]->body, 'https://nextcloud.example.invalid/apps/brstunden/'), 'Reminder mail should contain the app URL.');
+    assertSameValue(true, str_contains($mailer->messages[0]->body, 'Hallo Simon Test,'), 'Reminder mail body must be localized via t() and fill the name placeholder.');
+    assertSameValue(true, str_contains($mailer->messages[0]->body, 'BR-Stunden 2026'), 'Reminder mail body must fill the year placeholder.');
+    assertSameValue(false, str_contains($mailer->messages[0]->body, '{name}'), 'Reminder mail body must not contain unresolved placeholders.');
     assertSameValue([['routeName' => 'brstunden.page.index', 'arguments' => []]], $urlGenerator->routes, 'Reminder mail should link to the BRStunden page.');
 
     $mailer->failSend = true;

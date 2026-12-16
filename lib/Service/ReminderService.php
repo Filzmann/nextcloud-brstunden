@@ -21,10 +21,14 @@ class ReminderService {
         private ?IL10N $l10n = null) {
     }
 
-    /** Lokalisierung fachlicher Texte; im Test ohne IL10N identity. */
-    private function t(string $text): string
+    /** Lokalisierung fachlicher Texte; im Test ohne IL10N identity mit Platzhalter-Ersetzung. */
+    private function t(string $text, array $params = []): string
     {
-        return $this->l10n?->t($text) ?? $text;
+        if ($this->l10n !== null) return $this->l10n->t($text, $params);
+        foreach ($params as $name => $value) {
+            $text = str_replace('{' . $name . '}', (string)$value, $text);
+        }
+        return $text;
     }
 
     public function sendMonthlyReminders(?DateTimeImmutable $today = null): array {
@@ -125,12 +129,12 @@ class ReminderService {
         $url = $this->urlGenerator->linkToRouteAbsolute('brstunden.page.index');
         $displayName = (string)($member['displayName'] ?: $member['uid']);
 
-        $body = "Hallo {$displayName},\n\n"
-            . "fuer die BR-Stunden {$year} fehlen bei dir noch folgende Monate:\n"
+        $body = $this->t('Hallo {name},', ['name' => $displayName]) . "\n\n"
+            . $this->t('für die BR-Stunden {year} fehlen bei dir noch folgende Monate:', ['year' => (string)$year]) . "\n"
             . $labels . "\n\n"
-            . "Bitte trage die Stunden in BR-Stunden nach:\n"
+            . $this->t('Bitte trage die Stunden in BR-Stunden nach:') . "\n"
             . $url . "\n\n"
-            . "Diese Erinnerung wurde automatisch am Monatsende erzeugt.";
+            . $this->t('Diese Erinnerung wurde automatisch am Monatsende erzeugt.');
 
         $message = $this->mailer->createMessage();
         $message->setTo([(string)$member['email'] => $displayName]);

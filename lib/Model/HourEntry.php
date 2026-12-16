@@ -19,11 +19,15 @@ class HourEntry {
         public readonly string $note,
         public readonly ?string $updatedByUid,
         public readonly string $createdAt,
-        public readonly string $updatedAt
-    ) {
+        public readonly string $updatedAt,
+        public readonly ?int $releasedMinutes = null,
+    )
+    {
     }
 
-    protected static function fromArray(array $data): self {
+    protected static function fromArray(array $data): self
+    {
+        $releasedMinutes = $data['releasedMinutes'] ?? $data['released_minutes'] ?? null;
         return new self(
             (int)($data['id'] ?? 0),
             (string)($data['userId'] ?? $data['user_id'] ?? ''),
@@ -36,11 +40,13 @@ class HourEntry {
                 ? (string)($data['updatedByUid'] ?? $data['updated_by_uid'])
                 : null,
             self::dateToString($data['createdAt'] ?? $data['created_at'] ?? ''),
-            self::dateToString($data['updatedAt'] ?? $data['updated_at'] ?? '')
+            self::dateToString($data['updatedAt'] ?? $data['updated_at'] ?? ''),
+            $releasedMinutes === null ? null : (int)$releasedMinutes,
         );
     }
 
-    public function toArray(): array {
+    public function toArray(): array
+    {
         return [
             'id' => $this->id,
             'userId' => $this->userId,
@@ -50,6 +56,8 @@ class HourEntry {
             'hours' => round($this->minutes / 60, 2),
             'brMinutes' => $this->minutes,
             'brHours' => round($this->minutes / 60, 2),
+            'releasedMinutes' => $this->releasedMinutes,
+            'releasedHours' => $this->releasedMinutes === null ? null : round($this->releasedMinutes / 60, 2),
             'fobiMinutes' => $this->fobiMinutes,
             'fobiHours' => round($this->fobiMinutes / 60, 2),
             'totalMinutes' => $this->minutes + $this->fobiMinutes,

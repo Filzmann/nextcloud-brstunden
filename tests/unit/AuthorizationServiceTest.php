@@ -39,8 +39,8 @@ namespace {
         public array $assignments = [
             self::OVERVIEW_READ => [BrGroupsService::ROLE_MEMBER],
             self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
-            self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY],
-            self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY],
+            self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],
+            self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR],
             self::ENTRY_MANAGE_FOREIGN => [],
         ];
         public function __construct() {}
@@ -67,6 +67,12 @@ namespace {
 
     $groups->memberships['actor'] = [];
     assertSameValue(false, $authorization->can(CapabilitySettingsService::OVERVIEW_READ), 'Removing canonical membership must revoke access immediately.');
+
+    $groups->memberships['actor'] = ['BR-Stellvertretung' => true];
+    assertSameValue(true, $authorization->can(CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN), 'A deputy member must be authorized like the chair.');
+    assertSameValue(true, $authorization->can(CapabilitySettingsService::REMINDER_DASHBOARD), 'A deputy member must see the reminder dashboard like the chair.');
+    assertSameValue(false, $authorization->can(CapabilitySettingsService::OVERVIEW_READ), 'A deputy-only user without member group must not gain the member-only overview.');
+    $groups->memberships['actor'] = ['BR-Mitglieder' => true, 'BR-Vorsitz' => true];
 
     echo "AuthorizationService tests passed\n";
 }

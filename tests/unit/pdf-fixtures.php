@@ -64,6 +64,18 @@ function fixtureClassicSinglePage(): string
     ], 1);
 }
 
+/** Formular, dessen Inhaltsstream mit weisser Fuellfarbe endet (z.B. LibreOffice-Export). */
+function fixtureClassicWhiteFillEnding(): string
+{
+    return fixtureClassicPdf([
+        1 => '<< /Type /Catalog /Pages 2 0 R >>',
+        2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+        4 => fixtureStreamObject('BT /F1 12 Tf 72 780 Td (Originaltext) Tj ET 1 1 1 rg 100 100 200 20 re f'),
+        5 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    ], 1);
+}
+
 /** Zweites Formular mit indirekten Ressourcen- und Font-Objekten. */
 function fixtureClassicIndirectResources(): string
 {

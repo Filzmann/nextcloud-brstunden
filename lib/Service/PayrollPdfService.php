@@ -31,14 +31,14 @@ class PayrollPdfService {
         return $this->l10n?->t($text) ?? $text;
     }
 
-    public function createForCurrentUser(int $year, int $month): array {
-        return $this->createForUser($this->members->currentUserId(), $year, $month);
+    public function createForCurrentUser(int $year, int $month, ?string $signature = null): array {
+        return $this->createForUser($this->members->currentUserId(), $year, $month, $signature);
     }
 
-    public function createForUser(string $uid, int $year, int $month): array {
+    public function createForUser(string $uid, int $year, int $month, ?string $signature = null): array {
         $template = $this->templateSettings?->approved() ?? DocumentTemplateSettingsService::bundledApproved();
 
-        return $this->createForUserWithTemplate($uid, $year, $month, $template);
+        return $this->createForUserWithTemplate($uid, $year, $month, $template, $signature);
     }
 
     public function createForUserUsingVersion(string $uid, int $year, int $month, int $templateVersion): array {
@@ -54,8 +54,11 @@ class PayrollPdfService {
         return $this->createForUserWithTemplate($uid, $year, $month, $template);
     }
 
-    /** @param array<string,mixed> $template */
-    private function createForUserWithTemplate(string $uid, int $year, int $month, array $template): array {
+    /**
+     * @param array<string,mixed> $template
+     * @param string|null $signature JPEG bytes; nur im Speicher, wird nie persistiert
+     */
+    private function createForUserWithTemplate(string $uid, int $year, int $month, array $template, ?string $signature = null): array {
         $uid = trim($uid);
         $this->authorization->assertCanExportPayrollFor($uid);
         $this->calendar->assertValidYear($year);
@@ -72,9 +75,10 @@ class PayrollPdfService {
         $member = $this->member($uid);
         $filename = sprintf('br-stunden-abrechnung-%s-%04d-%02d.pdf', $uid, $year, $month);
 
+        $image = $signature === null ? null : $this->validateSignature($signature);
         $content = ($template['formMode'] ?? DocumentTemplateSettingsService::FORM_MODE_BUILTIN) === DocumentTemplateSettingsService::FORM_MODE_CUSTOM
-            ? $this->renderCustomFormPdf($member, $entry, $template)
-            : $this->renderPdf($member, $entry, $template);
+            ? $this->renderCustomFormPdf($member, $entry, $template, $image)
+            : $this->renderPdf($member, $entry, $template, $image);
 
         return [
             'filename' => $filename,
@@ -86,11 +90,26 @@ class PayrollPdfService {
     }
 
     /**
+     * Prüft die hochgeladene Unterschrift im Speicher (JPEG). Rückgabe: Bilddaten + Pixelmaße.
+     *
+     * @return array{data:string,width:int,height:int}
+     */
+    private function validateSignature(string $bytes): array {
+        $info = @getimagesizefromstring($bytes);
+        if ($info === false || ($info['mime'] ?? '') !== 'image/jpeg') {
+            throw new \InvalidArgumentException('Die Unterschrift muss ein gültiges JPEG-Bild sein.');
+        }
+
+        return ['data' => $bytes, 'width' => (int)$info[0], 'height' => (int)$info[1]];
+    }
+
+    /**
      * Überlagert die Abrechnungswerte auf das hochgeladene PDF-Formular des Mitglieds.
      *
      * @param array<string,mixed> $member @param array<string,mixed> $template
+     * @param array{data:string,width:int,height:int}|null $image
      */
-    private function renderCustomFormPdf(array $member, HourEntry $entry, array $template): string {
+    private function renderCustomFormPdf(array $member, HourEntry $entry, array $template, ?array $image = null): string {
         $file = $template['formFile'] ?? null;
         if ($this->formStorage === null || $this->overlayRenderer === null
             || !is_string($file) || !$this->formStorage->exists($file)) {
@@ -102,20 +121,42 @@ class PayrollPdfService {
                 $anchors[] = $anchor + ['field' => $field];
             }
         }
-        $monthLabel = $this->calendar->monthLabel($entry->month) . ' ' . $entry->year;
-        $today = $this->calendar->today()->format('d.m.Y');
+        $monthLabel = $this->calendar->monthYearLabel($entry->month, $entry->year);
+        $today = $this->calendar->formatDate($this->calendar->today());
         $issuePlace = trim((string)($template['issuePlace'] ?? ''));
-        $values = [
-            'member_name' => (string)($member['displayName'] ?: $member['uid']),
+        $profilePlace = $this->members->placeForUser((string)$member['uid']);
+        if ($profilePlace !== '') {
+            $issuePlace = $profilePlace;
+        }
+        $values = self::nameValues((string)($member['displayName'] ?: $member['uid']));
+        $values += [
+            'organization_name' => (string)($template['organizationName'] ?? ''),
+            'organization_address' => str_replace("\n", ', ', (string)($template['organizationAddress'] ?? '')),
             'member_address' => $this->members->addressForUser((string)$member['uid']),
             'month_label' => $monthLabel,
-            'issue_date' => ($issuePlace !== '' ? $issuePlace . ', ' : '') . $today,
+            'issue_place' => $issuePlace,
+            'issue_date' => $today,
             'br_hours' => $this->formatHours($entry->minutes),
+            'released_hours' => $entry->releasedMinutes === null ? '' : $this->formatHours($entry->releasedMinutes),
             'fobi_hours' => $this->formatHours($entry->fobiMinutes),
             'total_hours' => $this->formatHours($entry->minutes + $entry->fobiMinutes),
         ];
+        $values['intro_text'] = $this->resolveConfiguredText((string)($template['introText'] ?? ''), $values);
+        $values['footer_text'] = $this->resolveConfiguredText((string)($template['footerText'] ?? ''), $values);
 
-        return $this->overlayRenderer->render($this->formStorage->read($file), $anchors, $values);
+        $imageBox = null;
+        if ($image !== null && isset($template['anchors']['signature']) && is_array($template['anchors']['signature'])) {
+            $sig = $template['anchors']['signature'];
+            $imageBox = $image + [
+                'page' => (int)($sig['page'] ?? 1),
+                'x' => (float)($sig['x'] ?? 0),
+                'y' => (float)($sig['y'] ?? 0),
+                'w' => (float)($sig['width'] ?? 200.0),
+                'h' => (float)($sig['height'] ?? 50.0),
+            ];
+        }
+
+        return $this->overlayRenderer->render($this->formStorage->read($file), $anchors, $values, $imageBox);
     }
 
     private function member(string $uid): array {
@@ -129,7 +170,11 @@ class PayrollPdfService {
     }
 
     /** @param array<string,mixed> $template */
-    private function renderPdf(array $member, HourEntry $entry, array $template): string {
+    /**
+     * @param array<string,mixed> $member @param array<string,mixed> $template
+     * @param array{data:string,width:int,height:int}|null $image
+     */
+    private function renderPdf(array $member, HourEntry $entry, array $template, ?array $image = null): string {
         $commands = [];
         $headerPath = null;
         if (($template['headerMode'] ?? 'text') === 'legacy-image') {
@@ -140,20 +185,21 @@ class PayrollPdfService {
             }
         }
 
-        $monthLabel = $this->calendar->monthLabel($entry->month) . ' ' . $entry->year;
+        $monthLabel = $this->calendar->monthYearLabel($entry->month, $entry->year);
         $name = (string)($member['displayName'] ?: $member['uid']);
         $memberAddress = $this->members->addressForUser((string)$member['uid']);
+        $profilePlace = $this->members->placeForUser((string)$member['uid']);
+        $issuePlace = $profilePlace !== '' ? $profilePlace : trim((string)$template['issuePlace']);
         $brHours = $this->formatHours($entry->minutes);
         $fobiHours = $this->formatHours($entry->fobiMinutes);
         $totalHours = $this->formatHours($entry->minutes + $entry->fobiMinutes);
-        $today = $this->calendar->today()->format('d.m.Y');
-        $values = [
+        $today = $this->calendar->formatDate($this->calendar->today());
+        $values = self::nameValues($name) + [
             'organization_name' => (string)$template['organizationName'],
             'organization_address' => str_replace("\n", ', ', (string)$template['organizationAddress']),
-            'issue_place' => (string)$template['issuePlace'],
+            'issue_place' => $issuePlace,
             'issue_date' => $today,
             'month_label' => $monthLabel,
-            'member_name' => $name,
             'member_address' => $memberAddress,
             'template_version' => (string)$template['version'],
             'output_locale' => (string)$template['outputLocale'],
@@ -190,14 +236,18 @@ class PayrollPdfService {
         $commands[] = $this->line(478, 597, 540, 597);
         $commands[] = $this->line(478, 595, 540, 595);
 
-        $commands[] = $this->text(188, 554, 'davon freigestellt', 12);
+        $commands[] = $this->text(188, 554, $this->t('davon freigestellt'), 12);
         $commands[] = $this->rect(343, 544, 80, 20);
-        $commands[] = $this->text(188, 524, 'Mehrarbeitsstunden', 12);
+        if ($entry->releasedMinutes !== null)
+        {
+            $commands[] = $this->textRight(418, 550, $this->formatHours($entry->releasedMinutes), 12);
+        }
+        $commands[] = $this->text(188, 524, $this->t('Mehrarbeitsstunden'), 12);
         $commands[] = $this->rect(343, 514, 80, 20);
 
-        $commands[] = $this->text(43, 455, 'Fortbildungen', 17, true);
+        $commands[] = $this->text(43, 455, $this->t('Fortbildungen'), 17, true);
         $commands[] = $this->line(43, 423, 313, 423);
-        $commands[] = $this->text(326, 426, 'FoBi-Stunden', 12);
+        $commands[] = $this->text(326, 426, $this->t('FoBi-Stunden'), 12);
         $commands[] = $this->line(395, 423, 462, 423);
         $commands[] = $this->line(395, 421, 462, 421);
         $commands[] = $this->textRight(458, 429, $fobiHours, 12);
@@ -205,7 +255,7 @@ class PayrollPdfService {
         $commands[] = $this->line(477, 421, 542, 421);
 
         $commands[] = $this->line(43, 395, 316, 395);
-        $commands[] = $this->text(331, 398, 'Stunden', 12);
+        $commands[] = $this->text(331, 398, $this->t('Stunden'), 12);
         $commands[] = $this->line(395, 395, 462, 395);
         $commands[] = $this->line(395, 393, 462, 393);
         $commands[] = $this->line(477, 395, 542, 395);
@@ -217,29 +267,48 @@ class PayrollPdfService {
         $commands[] = $this->textRight(458, 370, $fobiHours, 12);
         $commands[] = $this->line(477, 364, 542, 364);
 
-        $commands[] = $this->text(43, 304, 'Sonstiges', 17, true);
+        $commands[] = $this->text(43, 304, $this->t('Sonstiges'), 17, true);
         $commands[] = $this->line(43, 272, 316, 272);
-        $commands[] = $this->text(331, 276, 'Stunden', 12);
+        $commands[] = $this->text(331, 276, $this->t('Stunden'), 12);
         $commands[] = $this->line(477, 272, 542, 272);
 
         $commands[] = $this->text(43, 211, $this->t('Stunden insgesamt'), 17, true);
         $commands[] = $this->rect(463, 220, 80, 20);
         $commands[] = $this->textRight(538, 226, $totalHours, 12);
 
-        $commands[] = $this->text(64, 159, (string)$template['issuePlace'] . ', ' . $today, 12);
+        $commands[] = $this->text(64, 159, $issuePlace . ', ' . $today, 12);
         $footerText = $this->resolveConfiguredText((string)$template['footerText'], $values);
         if ($footerText !== '') {
             foreach ($this->textLines($footerText) as $offset => $line) {
                 $commands[] = $this->text(64, 132 - ($offset * 11), $line, 8);
             }
         }
-        $commands[] = $this->text(64, 74, 'Unterschrift', 12);
+        if ($image !== null) {
+            // Feste Signaturfläche oberhalb der Unterschrift-Linie.
+            $commands[] = $this->image('Im2', 64, 84, 200, 50);
+        }
+        $commands[] = $this->text(64, 74, $this->t('Unterschrift'), 12);
         $commands[] = $this->text(43, 30, sprintf('Vorlage v%d / %s', $template['version'], $template['outputLocale']), 7);
 
-        return $this->pdf(implode("\n", $commands) . "\n", $headerPath);
+        return $this->pdf(implode("\n", $commands) . "\n", $headerPath, $image);
     }
 
     /** @param array<string,string> $values */
+    /**
+     * Zerlegt den Anzeigenamen in Vor- und Nachname (erstes Leerzeichen trennt).
+     * @return array{member_first_name:string,member_last_name:string,member_name:string}
+     */
+    private static function nameValues(string $displayName): array {
+        $parts = preg_split('/\s+/u', $displayName, 2);
+        $firstName = trim((string)($parts[0] ?? ''));
+        $lastName = trim((string)($parts[1] ?? ''));
+        return [
+            'member_first_name' => $firstName,
+            'member_last_name' => $lastName !== '' ? $lastName : $displayName,
+            'member_name' => $displayName,
+        ];
+    }
+
     private function resolveConfiguredText(string $text, array $values): string {
         if ($text === '') {
             return '';
@@ -317,27 +386,38 @@ class PayrollPdfService {
         );
     }
 
-    private function pdf(string $content, ?string $imagePath): string {
+    /**
+     * @param array{data:string,width:int,height:int}|null $signature JPEG bytes; nur im Speicher, nie persistiert
+     */
+    private function pdf(string $content, ?string $imagePath, ?array $signature = null): string {
         $objects = [];
         $resources = '<< /Font << /F1 4 0 R /F2 5 0 R >>';
+        $xobjects = [];
         if ($imagePath !== null) {
-            $resources .= ' /XObject << /Im1 6 0 R >>';
+            $xobjects['Im1'] = 6;
+        }
+        if ($signature !== null) {
+            $xobjects['Im2'] = 8;
+        }
+        if ($xobjects !== []) {
+            $resources .= ' /XObject << ' . implode(' ', array_map(static fn(string $n, int $r): string => '/' . $n . ' ' . $r . ' 0 R', array_keys($xobjects), $xobjects)) . ' >>';
         }
         $resources .= ' >>';
 
         $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
         $objects[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
+        // Signatur-XObject liegt immer auf Objekt 8; Contents rückt entsprechend aus.
+        $contentRefId = $signature !== null ? 9 : ($imagePath !== null ? 7 : 6);
         $objects[3] = sprintf(
             '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources %s /Contents %d 0 R >>',
             $this->number(self::PAGE_WIDTH),
             $this->number(self::PAGE_HEIGHT),
             $resources,
-            $imagePath === null ? 6 : 7
+            $contentRefId
         );
         $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
         $objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
 
-        $contentObjectId = 6;
         if ($imagePath !== null) {
             $image = file_get_contents($imagePath);
             $size = getimagesize($imagePath);
@@ -352,10 +432,18 @@ class PayrollPdfService {
                 strlen($image),
                 $image
             );
-            $contentObjectId = 7;
+        }
+        if ($signature !== null) {
+            $objects[8] = sprintf(
+                "<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream",
+                (int)$signature['width'],
+                (int)$signature['height'],
+                strlen($signature['data']),
+                $signature['data']
+            );
         }
 
-        $objects[$contentObjectId] = sprintf(
+        $objects[$contentRefId] = sprintf(
             "<< /Length %d >>\nstream\n%s\nendstream",
             strlen($content),
             $content

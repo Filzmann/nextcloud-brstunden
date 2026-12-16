@@ -9,7 +9,8 @@ namespace OCP\AppFramework {
 namespace OCP\AppFramework\Bootstrap {
     interface IBootContext {}
     interface IBootstrap {}
-    interface IRegistrationContext {}
+    interface IRegistrationContext {
+    public function registerCapability(string $capability): void;}
 }
 
 namespace OCP\EventDispatcher {
@@ -37,6 +38,7 @@ namespace {
         'monthly_reminder_communication',
         'payroll_pdf_generation',
         'payroll_document_template_administration',
+        'profile_address_maintenance',
     ]) {
         throw new RuntimeException('Der app-lokale Processing-Katalog ist unvollständig.');
     }

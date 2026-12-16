@@ -21,7 +21,7 @@ $calendar = new class extends CalendarService {
 };
 
 assertSameValue(12, count($calendar->monthOptions()), 'Calendar should expose all months.');
-assertSameValue('Maerz', $calendar->monthLabel(3), 'Calendar should expose German month labels.');
+assertSameValue('März', $calendar->monthLabel(3), 'Calendar should expose German month labels with real umlauts.');
 assertSameValue(7, $calendar->editableUntilMonth(2026), 'Current year should be editable until current month.');
 assertSameValue(12, $calendar->editableUntilMonth(2025), 'Past years should be editable until December.');
 assertSameValue(0, $calendar->editableUntilMonth(2027), 'Future years should not be editable.');

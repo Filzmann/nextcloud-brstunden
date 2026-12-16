@@ -10,6 +10,7 @@ use OCA\BrStunden\AppInfo\Application;
 use OCP\IAppConfig;
 
 class CapabilitySettingsService {
+    public const OVERVIEW_READ_OWN = 'hours.overview.read-own';
     public const OVERVIEW_READ = 'hours.overview.read';
     public const ENTRY_MANAGE_OWN = 'hours.entry.manage-own';
     public const PAYROLL_EXPORT_OWN = 'hours.payroll.export-own';
@@ -18,6 +19,7 @@ class CapabilitySettingsService {
     public const ENTRY_MANAGE_FOREIGN = 'hours.entry.manage-foreign';
 
     public const CONFIG_KEYS = [
+        self::OVERVIEW_READ_OWN => 'permission_roles_overview_read_own',
         self::OVERVIEW_READ => 'permission_roles_overview_read',
         self::ENTRY_MANAGE_OWN => 'permission_roles_entry_manage_own',
         self::PAYROLL_EXPORT_OWN => 'permission_roles_payroll_export_own',
@@ -26,12 +28,23 @@ class CapabilitySettingsService {
         self::ENTRY_MANAGE_FOREIGN => 'permission_roles_entry_manage_foreign',
     ];
 
+    /**
+     * Semantische Rollen der Rechteunterscheidung: nur Mitglied und Vorsitz.
+     * Die Stellvertretung wird wie der Vorsitz gewertet und ist deshalb kein
+     * eigener Berechtigungswert; gespeicherte deputy-Zuordnungen werden auf
+     * chair abgebildet.
+     */
+    public const PERMISSION_ROLES = [BrGroupsService::ROLE_MEMBER, BrGroupsService::ROLE_CHAIR];
+
     public const DEFAULTS = [
-        self::OVERVIEW_READ => [BrGroupsService::ROLE_MEMBER],
+        // Positive Rechteformulierung: Mitglied sieht die eigene Zeile,
+        // der Vorsitz zusätzlich die fremden Zeilen der Jahresübersicht.
+        self::OVERVIEW_READ_OWN => [BrGroupsService::ROLE_MEMBER],
+        self::OVERVIEW_READ => [BrGroupsService::ROLE_CHAIR],
         self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
         self::PAYROLL_EXPORT_OWN => [BrGroupsService::ROLE_MEMBER],
-        self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY],
-        self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR, BrGroupsService::ROLE_DEPUTY],
+        self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],
+        self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR],
         self::ENTRY_MANAGE_FOREIGN => [],
     ];
 
@@ -90,13 +103,18 @@ class CapabilitySettingsService {
     private function normalizeRoles(array $roles): array {
         $normalized = [];
         foreach ($roles as $role) {
-            if (!is_string($role) || !in_array($role, BrGroupsService::ROLES, true)) {
-                throw new DomainException('Berechtigungen dürfen nur den BR-Rollen Mitglied, Vorsitz oder Stellvertretung zugeordnet werden.');
+            if (!is_string($role)) {
+                throw new DomainException('Berechtigungen dürfen nur den BR-Rollen Mitglied oder Vorsitz zugeordnet werden.');
+            }
+            // Die Stellvertretung wird wie der Vorsitz gewertet.
+            if ($role === BrGroupsService::ROLE_DEPUTY) $role = BrGroupsService::ROLE_CHAIR;
+            if (!in_array($role, self::PERMISSION_ROLES, true)) {
+                throw new DomainException('Berechtigungen dürfen nur den BR-Rollen Mitglied oder Vorsitz zugeordnet werden.');
             }
             $normalized[$role] = true;
         }
         $result = array_keys($normalized);
-        usort($result, static fn(string $left, string $right): int => array_search($left, BrGroupsService::ROLES, true) <=> array_search($right, BrGroupsService::ROLES, true));
+        usort($result, static fn(string $left, string $right): int => array_search($left, self::PERMISSION_ROLES, true) <=> array_search($right, self::PERMISSION_ROLES, true));
         return $result;
     }
 

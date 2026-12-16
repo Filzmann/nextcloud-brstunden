@@ -10,10 +10,16 @@ class CalendarService {
     public const MIN_YEAR = 2000;
     public const MAX_YEAR = 2100;
 
-    private const MONTHS = [
+    public function __construct(private ?LocaleService $locale = null) {}
+
+    private function monthName(int $month): string {
+        return $this->locale !== null ? $this->locale->monthLabel($month) : self::MONTHS_DE[$month];
+    }
+
+    private const MONTHS_DE = [
         1 => 'Januar',
         2 => 'Februar',
-        3 => 'Maerz',
+        3 => 'März',
         4 => 'April',
         5 => 'Mai',
         6 => 'Juni',
@@ -39,8 +45,8 @@ class CalendarService {
 
     public function monthOptions(): array {
         $months = [];
-        foreach (self::MONTHS as $number => $label) {
-            $months[] = ['number' => $number, 'label' => $label];
+        for ($number = 1; $number <= 12; $number++) {
+            $months[] = ['number' => $number, 'label' => $this->monthName($number)];
         }
 
         return $months;
@@ -49,7 +55,20 @@ class CalendarService {
     public function monthLabel(int $month): string {
         $this->assertValidMonth($month);
 
-        return self::MONTHS[$month];
+        return $this->monthName($month);
+    }
+
+    /** Locale-fähiges Label "Monat Jahr" für Abrechnungen und Übersicht. */
+    public function monthYearLabel(int $month, int $year): string {
+        $this->assertValidMonth($month);
+        if ($this->locale !== null) return $this->locale->monthYearLabel($month, $year);
+
+        return $this->monthName($month) . ' ' . $year;
+    }
+
+    /** Locale-fähiges kurzes Datum (Fallback d.m.Y). */
+    public function formatDate(DateTimeImmutable $date): string {
+        return $this->locale !== null ? $this->locale->formatDate($date) : $date->format('d.m.Y');
     }
 
     public function boundedMonth(int $month): int {

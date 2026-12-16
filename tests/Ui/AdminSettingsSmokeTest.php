@@ -10,6 +10,7 @@ $routes = (string)file_get_contents($root . '/appinfo/routes.php');
 $documentController = (string)file_get_contents($root . '/lib/Controller/DocumentSettingsController.php');
 
 foreach ([
+    'hours.overview.read-own',
     'hours.overview.read',
     'hours.entry.manage-own',
     'hours.payroll.export-own',
@@ -94,7 +95,10 @@ $adminFormScript = (string)file_get_contents($root . '/js/admin-form.js');
 if (!str_contains($adminFormScript, 'window.OCA.BrStunden.Shared.pdfjs.load') || str_contains($adminFormScript, 'js/vendor/pdfjs/pdf.min.mjs')) {
     throw new RuntimeException('admin-form.js must use the central shared pdfjs-loader instead of a local pdf.min.mjs import.');
 }
-foreach (["documentSettings#uploadForm", "documentSettings#formPreview", "documentSettings#state"] as $route) {
+if (!str_contains($routes, "api#payrollPdfSigned") || !str_contains($routes, "'verb' => 'POST'")) {
+    throw new RuntimeException('The signed payroll PDF route (POST) is missing.');
+}
+foreach (["documentSettings#uploadForm", "documentSettings#formPreview", "documentSettings#state", "documentSettings#saveForm"] as $route) {
     if (!str_contains($routes, $route)) {
         throw new RuntimeException('Custom form routes are missing: ' . $route);
     }
@@ -124,6 +128,79 @@ if (str_contains($roleController, 'NoAdminRequired') || str_contains($roleContro
 }
 if (str_contains($info, '<app>')) {
     throw new RuntimeException('info.xml must not declare hard app dependencies for store-ready standalone installation.');
+}
+
+// Render the actual template with Nextcloud's HTML escaping contract. A script's
+// raw text retains &quot; while attribute values are decoded by the browser.
+final class AdminTemplateApp
+{
+    public const APP_ID = 'brstunden';
+}
+class_alias(AdminTemplateApp::class, OCA\BrStunden\AppInfo\Application::class);
+function script(string $app, string $asset): void
+{
+}
+function style(string $app, string $asset): void
+{
+}
+function p(string $value): void
+{
+    echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+$l = new class
+{
+    public function t(string $key, array $params = []): string
+    {
+        return vsprintf($key, $params);
+    }
+};
+$stored = [
+    'mode' => 'custom-pdf',
+    'file' => 'form-templates/' . str_repeat('a', 64) . '.pdf',
+    'anchors' => [
+        'br_hours' => [
+            'page' => 1,
+            'x' => 210,
+            'y' => 360,
+            'size' => 12,
+            'align' => 'right',
+            'width' => 140,
+            'height' => 26,
+            'font' => 'Courier',
+        ],
+    ],
+];
+$_ = ['documentState' => ['form' => $stored]];
+ob_start();
+require $root . '/templates/admin.php';
+$html = (string)ob_get_clean();
+$dom = new DOMDocument();
+$dom->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+$node = $dom->getElementById('brstunden-form-state');
+$encoded = $node->hasAttribute('data-form-state') ? $node->getAttribute('data-form-state') : $node->textContent;
+if (json_decode($encoded, true) !== $stored)
+{
+    throw new RuntimeException('The browser must receive decodable JSON for the saved PDF and its markers.');
+}
+$xpath = new DOMXPath($dom);
+if ($xpath->query('//details[not(@open) and summary]//table[@id="brstunden-anchor-table"]')->length !== 1)
+{
+    throw new RuntimeException('Manual PDF coordinates must be accessible in a collapsed disclosure.');
+}
+
+foreach ([
+    '//tr[@data-anchor-field="released_hours"]//select[@name="anchor-font"]',
+    '//tr[@data-anchor-field="br_hours"]//select[@name="anchor-font"]/option[@selected and @value="Courier"]',
+    '//tr[@data-anchor-field="br_hours"]//input[@name="anchor-x" and @step="0.05"]',
+    '//tr[@data-anchor-field="br_hours"]//input[@name="anchor-width" and @value="140"]',
+    '//tr[@data-anchor-field="br_hours"]//input[@name="anchor-height" and @value="26"]',
+] as $control)
+{
+    if ($xpath->query($control)->length !== 1)
+    {
+        throw new RuntimeException('Keyboard editing must include the saved and optional fields: ' . $control);
+    }
 }
 
 echo "AdminSettingsSmokeTest: OK\n";

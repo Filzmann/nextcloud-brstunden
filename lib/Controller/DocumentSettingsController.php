@@ -91,6 +91,9 @@ final class DocumentSettingsController extends Controller {
             throw new DomainException('Die hochgeladene Datei konnte nicht gelesen werden.');
         }
         $stored = $this->formStorage->store($bytes);
+        // Der Upload wird sofort persistent als Draft-Referenz hinterlegt,
+        // damit Formular und Datei auch ohne manuelles Speichern erhalten bleiben.
+        $state = $this->settings->useUploadedForm($stored['file']);
         $document = $this->pdfParser->parse($bytes);
         if ($document->isEncrypted()) {
             throw new DomainException('Verschlüsselte PDF-Formulare werden nicht unterstützt.');
@@ -116,8 +119,13 @@ final class DocumentSettingsController extends Controller {
                 'size' => $stored['size'],
                 'pages' => $pages,
             ],
-            'state' => $this->settings->state(),
+            'state' => $state,
         ];
+    }
+
+    /** Persistiert nur die Formular-Konfiguration (Modus, Datei, Markierungen) im Entwurf. @param array<string,mixed>|null $form */
+    public function saveForm(?array $form = null): DataResponse {
+        return $this->execute(fn(): array => $this->settings->saveFormDraft($form), 'save_form');
     }
 
     /** Liefert das aktuell bearbeitete (Entwurf, sonst freigegeben) eigene PDF-Formular zur Vorschau aus. */

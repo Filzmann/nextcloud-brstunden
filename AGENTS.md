@@ -95,9 +95,10 @@ Wichtige Pruefungen:
 - BRStunden besitzt keinen nativen Admin-Bypass und deshalb keinen
   app-lokalen Vollzugriffsschalter. Die Fachberechtigungen werden unabhängig
   von anderen Apps gespeichert: Die sechs Rechte werden den semantischen
-  Rollen Mitglied, Vorsitz und Stellvertretung zugeordnet, und die Rollen
-  lösen sich serverseitig aus den app-lokal konfigurierten Nextcloud-Gruppen
-  auf (Fallback ohne lokale Konfiguration: BR-Identitätsgruppen aus
+  Berechtigungsrollen Mitglied und Vorsitz zugeordnet (die Stellvertretung
+  wird wie der Vorsitz gewertet), und die Rollen lösen sich serverseitig aus
+  den app-lokal konfigurierten Nextcloud-Gruppen auf (Fallback ohne lokale
+  Konfiguration: BR-Identitätsgruppen aus
   `flz_organization` V1). Eigene Stunden und Abrechnungen bleiben selbstbezogen; fremde
   Abrechnung, Reminder-Vorschau und die standardmäßig inaktive Fremdkorrektur
   verwenden jeweils eigene Rechte. PermissionProvider und Negativtests sichern

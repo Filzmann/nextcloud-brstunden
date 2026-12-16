@@ -194,7 +194,7 @@ OC.L10N.register(
     "Integriertes Standardformular" : "Integriertes Standardformular",
     "PDF-Formular auswählen (maximal 5 MiB)" : "PDF-Formular auswählen (maximal 5 MiB)",
     "Formular hochladen" : "Formular hochladen",
-    "Wähle ein Feld und klicke in die Vorschau, um die Eintragsstelle zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante." : "Wähle ein Feld und klicke in die Vorschau, um die Eintragsstelle zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante.",
+    "Ziehe in der Vorschau einen Rahmen um die Stelle, an die ein Wert eingetragen werden soll, und wähle dann das Feld aus. Alternativ klicke in die Vorschau, um die Stelle für das aktive Feld zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante." : "Ziehe in der Vorschau einen Rahmen um die Stelle, an die ein Wert eingetragen werden soll, und wähle dann das Feld aus. Alternativ klicke in die Vorschau, um die Stelle für das aktive Feld zu setzen. Die Koordinaten gelten in PDF-Punkten mit Ursprung links unten; bei rechtsbündiger Ausrichtung ist x die rechte Kante.",
     "Aktives Feld" : "Aktives Feld",
     "Markierungen (* = Pflichtfeld)" : "Markierungen (* = Pflichtfeld)",
     "Feld" : "Feld",
@@ -219,5 +219,27 @@ OC.L10N.register(
     "Die Vorschau konnte nicht geladen werden." : "Die Vorschau konnte nicht geladen werden.",
     "Formular-Seite %s" : "Formular-Seite %s",
     "Markierung gesetzt:" : "Markierung gesetzt:",
+  "wie Vorsitz": "wie Vorsitz
+  "Welcher Wert soll an dieser Stelle eingetragen werden?": "Welcher Wert soll an dieser Stelle eingetragen werden?
+  "Wert für die markierte Stelle wählen": "Wert für die markierte Stelle wählen
+  "Übernehmen": "Übernehmen
+  "Verwerfen": "Verwerfen
+  "Ausgabelocale für Abrechnungen, Reminder und Datumsangaben": "Ausgabelocale für Abrechnungen, Reminder und Datumsangaben",
+  "Ausgabelocale speichern": "Ausgabelocale speichern",
+  "Berechtigungen dürfen nur den BR-Rollen Mitglied oder Vorsitz zugeordnet werden.": "Berechtigungen dürfen nur den BR-Rollen Mitglied oder Vorsitz zugeordnet werden.",
+  "Bitte trage die Stunden in BR-Stunden nach:": "Bitte trage die Stunden in BR-Stunden nach:",
+  "Die Ausgabelocale konnte nicht gespeichert werden.": "Die Ausgabelocale konnte nicht gespeichert werden.",
+  "Die Ausgabelocale muss „System übernehmen“ oder eine der angebotenen Locales sein.": "Die Ausgabelocale muss „System übernehmen“ oder eine der angebotenen Locales sein.",
+  "Diese Erinnerung wurde automatisch am Monatsende erzeugt.": "Diese Erinnerung wurde automatisch am Monatsende erzeugt.",
+  "Fortbildungen": "Fortbildungen",
+  "Hallo {name},": "Hallo {name},",
+  "Mehrarbeitsstunden": "Mehrarbeitsstunden",
+  "Sonstiges": "Sonstiges",
+  "Stunden": "Stunden",
+  "System übernehmen": "System übernehmen",
+  "Unterschrift": "Unterschrift",
+  "Vorschau: Eintragsstellen markieren": "Vorschau: Eintragsstellen markieren",
+  "davon freigestellt": "davon freigestellt",
+  "für die BR-Stunden {year} fehlen bei dir noch folgende Monate:": "für die BR-Stunden {year} fehlen bei dir noch folgende Monate:",
 }
 );

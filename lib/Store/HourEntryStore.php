@@ -31,8 +31,29 @@ class HourEntryStore {
         return $this->repository->distinctYears();
     }
 
-    public function save(string $userId, int $year, int $month, int $minutes, int $fobiMinutes, string $note, string $updatedByUid): void {
-        $this->repository->upsert($userId, $year, $month, $minutes, $fobiMinutes, $note, $updatedByUid);
+    public function save(
+        string $userId,
+        int $year,
+        int $month,
+        int $minutes,
+        int $fobiMinutes,
+        string $note,
+        string $updatedByUid,
+        ?int $releasedMinutes = null,
+        bool $clearReleased = false,
+    ): void
+    {
+        $this->repository->upsert(
+            $userId,
+            $year,
+            $month,
+            $minutes,
+            $fobiMinutes,
+            $note,
+            $updatedByUid,
+            $releasedMinutes,
+            $clearReleased,
+        );
     }
 
     public function delete(string $userId, int $year, int $month): void {

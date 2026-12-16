@@ -74,6 +74,24 @@ class BrGroupsService {
         return $snapshot['status'] === 'VALID' ? ($snapshot['groups'][$role] ?? null) : null;
     }
 
+    /**
+     * Nextcloud-Gruppen, die eine Berechtigungsrolle ausmachen. Die Rechte-
+     * unterscheidung kennt nur Mitglied und Vorsitz; die Stellvertretung wird
+     * wie der Vorsitz gewertet und gehört deshalb zur Rolle chair.
+     *
+     * @return list<string>
+     */
+    public function groupIdsForRole(string $role): array {
+        if ($role === self::ROLE_CHAIR) {
+            return array_values(array_filter([
+                $this->groupIdForRole(self::ROLE_CHAIR),
+                $this->groupIdForRole(self::ROLE_DEPUTY),
+            ], static fn(?string $groupId): bool => $groupId !== null));
+        }
+        $groupId = $this->groupIdForRole($role);
+        return $groupId === null ? [] : [$groupId];
+    }
+
     /** @return list<string> */
     public function requiredGroups(): array {
         $snapshot = $this->snapshot();

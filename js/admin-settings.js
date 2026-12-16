@@ -50,6 +50,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const localeForm = document.getElementById('brstunden-locale-settings');
+    const localeStatus = document.getElementById('brstunden-locale-status');
+    if (localeForm) {
+        localeForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const locale = String(localeForm.elements['output_locale']?.value || '');
+            if (localeStatus) localeStatus.textContent = 'Ausgabelocale wird gespeichert …';
+            try {
+                const response = await fetch(OC.generateUrl('/apps/brstunden/api/locale-settings'), {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json', requesttoken: OC.requestToken},
+                    body: JSON.stringify({locale}),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Die Ausgabelocale konnte nicht gespeichert werden.');
+                if (localeStatus) localeStatus.textContent = 'Die Ausgabelocale wurde gespeichert (wirksam: ' + String(result.outputLocale || locale) + ').';
+            } catch (error) {
+                if (localeStatus) localeStatus.textContent = error instanceof Error ? error.message : 'Die Ausgabelocale konnte nicht gespeichert werden.';
+            }
+        });
+    }
+
     const documentForm = document.getElementById('brstunden-document-settings');
     const documentStatus = document.getElementById('brstunden-document-status');
     const previewButton = document.getElementById('brstunden-document-preview');
