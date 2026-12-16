@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (2026-12-16)
+
+- Eigenes PDF-Formular im Admin: Upload (max. 5 MiB, persistent im Entwurf), Eintragsstellen per Rahmen markieren und einem Feld zuordnen (keine Pflichtfelder), Markierungen verschieben und in der Größe ändern, Schriftart/Schriftgröße über die Menüspalte rechts vom Dokument, Beispieltexte in den Rahmen. Freigabe erst nach „Entwurf freigeben“ wirksam.
+- PDF-Export: Marker-Werte und grafische Unterschrift (Datei oder Touch-Zeichnung, wird nicht auf dem Server gespeichert) werden an den markierten Stellen eingestempelt; Overlay-Stream mit eigenem Grafikzustand (sichtbar auch bei weißer Füllfarbe des Original-Streams).
+- Profil-Adresse: BR-Mitglieder pflegen ihre Postanschrift im neuen Tab „Einstellungen“ („Meine Adresse“); Speicherung im Nextcloud-Profilfeld „Ort“ mit Default-Sichtbarkeit „nur ich“ (`PUT /api/profile/address`, CSRF-geschützt). Aus PLZ + Ort wird der Ausstellungsort der Abrechnung ermittelt.
+- Berechtigungen positiv formuliert: `hours.overview.read-own` („Eigene Zeile sehen“, Default Mitglied) und `hours.overview.read` („Fremde Zeilen sehen“, Default Vorsitz inkl. Stellvertretung); ohne beide Rechte keine Zeilen in der Jahresübersicht.
+- BR-Rollen-Gruppen im Admin werden über `BrRoleGroupDetector` (flz_shared 0.6.0) erkannt und vorausgewählt.
+- Tab „Einstellungen“ in der App; Bereich „Meine Adresse“ dort gebündelt.
+
 ## Unreleased
 
 - Berechtigungen der Jahresübersicht positiv formuliert statt negativem Fallback: neue Berechtigung `hours.overview.read-own` („Eigene Zeile sehen“, Default: alle BR-Mitglieder) und `hours.overview.read` umbenannt zu „Fremde Zeilen sehen“ (Default: Vorsitz inkl. Stellvertretung). `yearOverview()` sowie die Antworten nach Speichern/Löschen liefern bei „Fremde Zeilen sehen“ alle Zeilen, bei nur „Eigene Zeile sehen“ nur die eigene (`ownRowOnly`), ohne beide Rechte keine Zeilen. Admin-Matrix, PermissionProvider, Handbuch und Architektur-Doku angepasst; DDEV-Config unverändert gültig (`permission_roles_overview_read=["chair"]`, `read-own` über Default [member]).
