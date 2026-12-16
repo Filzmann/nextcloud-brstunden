@@ -121,3 +121,11 @@ Identität (kein flz-Rebrand). Suite-Einstieg über OrgSuite-Capability inkl.
 - Download: `https://github.com/Filzmann/nextcloud-brstunden/releases/download/v0.4.4/brstunden-store-nc35-rc20261208-01-signed.tar.gz`, SHA-256 `c6db4a7d02a115c5343f2b4a99a95dfff47b333d54a728906a1c19c6882a05ca`.
 - Store-Seite `https://apps.nextcloud.com/apps/brstunden` listet **0.4.4** (geprüft 2026-12-08).
 - Ab diesem Release: ADR 0005 Production.
+
+## Stand 2026-12-16 (Store-Release 0.5.0 vorbereitet — Kandidat nc35-rc20261216-01)
+
+- Version auf **0.5.0** gehoben (`info.xml`, CHANGELOG), Commit `770fe17` auf Branch `feat/custom-pdf-form-positive-permissions` (PR #21).
+- Kandidat gebaut aus sauberem Commit `770fe17`: `dist/brstunden-store-nc35-rc20261216-01.tar.gz`, Gate grün (Handbuch vollständig, HANDBUCH.pdf enthalten), SHA-256 `0dfe4f3fc18835901e81d2c62147c58ef6631e2be1529a8179dfcb2334b11cb8`, Evidence `dist/brstunden-store-nc35-rc20261216-01.evidence.json`.
+- Signierung in DDEV (NC 35.0.3) mit `occ integrity:sign-app` (brstunden.key + brstunden.crt): signiertes Archiv `dist/brstunden-store-nc35-rc20261216-01-signed.tar.gz`, SHA-256 `80af559ef6ed48f1060318d4c441f4ed535e172f56fc09625a5e9d3b3345c186`, 383 Dateien. Verifikation: 335 sha512-Hashes match (mismatches=0); Tamper-Negativtest an `appinfo/info.xml` erkannt (mismatches=1), nach Restore wieder 0.
+- GitHub-Release **v0.5.0** mit signiertem Archiv + Evidence: `https://github.com/Filzmann/nextcloud-brstunden/releases/download/v0.5.0/brstunden-store-nc35-rc20261216-01-signed.tar.gz`.
+- Offen: Store-POST `POST /api/v1/apps/releases` (download + signature) — braucht das aktuelle Account-API-Token (Simon; das rotierte Token liegt nicht in dieser Umgebung). Danach Store-Seite `https://apps.nextcloud.com/apps/brstunden` auf 0.5.0 prüfen.
