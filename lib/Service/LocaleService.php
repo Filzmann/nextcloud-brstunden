@@ -90,7 +90,10 @@ class LocaleService {
     public function formatDate(DateTimeImmutable $date, ?string $locale = null): string {
         $locale ??= $this->outputLocale();
         if (class_exists(\IntlDateFormatter::class)) {
-            $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::SHORT, \IntlDateFormatter::NONE);
+            // Explizites Muster mit vierstelligem Jahr: das SHORT-Muster liefert je nach
+            // ICU-Version zweistellige Jahre (z. B. 03.07.26 statt 03.07.2026).
+            $pattern = str_starts_with($locale, 'de') ? 'dd.MM.yyyy' : 'dd/MM/yyyy';
+            $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, null, null, $pattern);
             $formatted = $formatter->format($date);
             if (is_string($formatted) && $formatted !== '') return $formatted;
         }
