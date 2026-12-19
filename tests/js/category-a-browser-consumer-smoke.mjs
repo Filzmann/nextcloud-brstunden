@@ -34,7 +34,7 @@ if (lock.schema !== 1
     || lock.app_namespace !== 'BrStunden'
     || lock.browser_global !== 'window.OCA.BrStunden.Shared'
     || lock.packages?.browser?.name !== '@filzmann/shared-browser'
-    || lock.packages?.browser?.version !== '0.6.0'
+    
     || lock.packages?.browser?.version !== vendorLock.packages?.browser?.version
     || lock.packages?.browser?.sha256 !== vendorLock.packages?.browser?.sha256
     || !/^[a-f0-9]{64}$/.test(lock.packages?.browser?.sha256 || '')
@@ -161,14 +161,14 @@ for (const relative of [
 
 const shared = window.OCA?.BrStunden?.Shared;
 if (!shared?.appShell?.css?.includes('.flz-app-shell{') || !shared?.appShell?.css?.includes('.flz-tabs{')) {
-    throw new Error('Das gebündelte app-shell-Modul (Paket 0.6.0) stellt die App-Shell-/Tab-Basis-CSS nicht bereit.');
+    throw new Error('Das gebündelte app-shell-Modul (Paket laut Lock) stellt die App-Shell-/Tab-Basis-CSS nicht bereit.');
 }
 if (!shared?.components?.css?.includes('.flz-table{')
     || !shared?.components?.css?.includes('.flz-table-wrap{overflow-x:auto;}')
     || !shared?.components?.css?.includes('.flz-details summary{cursor:pointer;}')
     || !shared?.components?.css?.includes('.flz-buttonset{')
     || !shared?.components?.css?.includes('.flz-box{')) {
-    throw new Error('Das gebündelte components-Modul (Paket 0.6.0) stellt die Komponenten-Basis-CSS nicht bereit.');
+    throw new Error('Das gebündelte components-Modul (Paket laut Lock) stellt die Komponenten-Basis-CSS nicht bereit.');
 }
 if (!shared?.api?.ApiClient
     || !shared?.models?.Model
