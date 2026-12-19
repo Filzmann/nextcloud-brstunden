@@ -1,4 +1,4 @@
-<div id="brstunden-app">
+<div id="brstunden-app" class="flz-app-shell">
     <div class="orgsuite-host" data-orgsuite data-suite="br" data-current-app="brstunden"></div>
     <header class="brs-head">
         <h1><?php p($l->t('BR-Stunden')); ?></h1>

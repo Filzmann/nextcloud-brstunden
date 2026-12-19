@@ -9,6 +9,7 @@ const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const bundleRoot = resolve(appRoot, 'js/shared');
 const requiredAssets = [
     'api-client.js',
+    'app-shell.js',
     'model.js',
     'overlay.js',
     'pdfjs-loader.js',
@@ -31,7 +32,7 @@ if (lock.schema !== 1
     || lock.app_namespace !== 'BrStunden'
     || lock.browser_global !== 'window.OCA.BrStunden.Shared'
     || lock.packages?.browser?.name !== '@filzmann/shared-browser'
-    || lock.packages?.browser?.version !== '0.3.0'
+    || lock.packages?.browser?.version !== '0.5.0'
     || !/^[a-f0-9]{64}$/.test(lock.packages?.browser?.sha256 || '')
     || Object.keys(lock.packages || {}).join(',') !== 'browser') {
     throw new Error('Der Browser-Lock beschreibt nicht ausschließlich das isolierte brstunden-Bundle.');
@@ -44,13 +45,20 @@ if (!license.includes('SPDX-License-Identifier: AGPL-3.0-or-later')
 }
 
 const indexTemplate = brstundenTemplateSource(appRoot);
-for (const asset of ['api-client', 'model', 'repository', 'ui']) {
+for (const asset of ['app-shell', 'api-client', 'model', 'repository', 'ui']) {
     if (!indexTemplate.includes(`script('brstunden', 'shared/${asset}')`)) {
         throw new Error(`Das Template lädt shared/${asset} nicht app-lokal.`);
     }
 }
+if (!indexTemplate.includes('<div id="brstunden-app" class="flz-app-shell">')) {
+    throw new Error('Der App-Root traegt nicht die Shell-Basis-Klasse flz-app-shell.');
+}
+if (!indexTemplate.includes('role="tablist" class="flz-tabs"')) {
+    throw new Error('Die Tablist traegt nicht die Basis-Klasse flz-tabs.');
+}
 
 const loadOrder = new Map([
+    ['shared/app-shell', 'shared/api-client'],
     ['shared/api-client', 'modules/api'],
     ['shared/pdfjs-loader', 'modules/api'],
     ['shared/model', 'models/hour-entry'],
@@ -129,6 +137,7 @@ const context = vm.createContext({
 });
 
 for (const relative of [
+    'js/shared/app-shell.js',
     'js/shared/api-client.js',
     'js/shared/l10n.js',
     'js/shared/model.js',
@@ -146,6 +155,9 @@ for (const relative of [
 }
 
 const shared = window.OCA?.BrStunden?.Shared;
+if (!shared?.appShell?.css?.includes('.flz-app-shell{') || !shared?.appShell?.css?.includes('.flz-tabs{')) {
+    throw new Error('Das gebündelte app-shell-Modul (Paket 0.5.0) stellt die App-Shell-/Tab-Basis-CSS nicht bereit.');
+}
 if (!shared?.api?.ApiClient
     || !shared?.models?.Model
     || !shared?.repositories?.Repository

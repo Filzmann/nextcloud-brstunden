@@ -1,14 +1,6 @@
+/* Shell-Basis (Breite, Hintergrund, Scrolling, [hidden], Fokus) kommt aus .flz-app-shell (js/shared/app-shell.js). */
 #brstunden-app {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    margin: 0;
     padding: 24px;
-    background: var(--color-main-background);
 }
 
 .brs-head {
@@ -78,37 +70,22 @@
     min-width: 130px;
 }
 
+/* Tablist-Basis (flex, border-bottom, Tab-Reset, aria-selected, Fokus) kommt aus .flz-tabs; nur app-spezifische Abweichungen bleiben. */
 #brs-tabs {
-    display: flex;
     gap: 4px;
     margin-bottom: 16px;
-    border-bottom: 1px solid var(--color-border);
 }
 
 #brs-tabs [role="tab"] {
     border: 1px solid var(--color-border);
     border-bottom: none;
     border-radius: 6px 6px 0 0;
-    background: transparent;
     padding: 6px 14px;
-    cursor: pointer;
 }
 
 #brs-tabs [role="tab"][aria-selected="true"] {
     background: var(--color-primary-element-light);
     font-weight: bold;
-}
-
-#brs-tabs [role="tab"]:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-}
-
-/* Nextcloud-Core setzt „section { display: block }“ (apps.css/server.css) und
-   überschreibt damit das UA-Styling von [hidden] — ohne diese Regel bleiben
-   versteckte Tab-Panels sichtbar. */
-#brstunden-app section[hidden] {
-    display: none;
 }
 
 .brs-notice {
