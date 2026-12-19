@@ -25,7 +25,7 @@
             <button type="button" id="brs-delete-entry" disabled><?php p($l->t('Löschen')); ?></button>
             <button type="button" id="brs-download-payroll" disabled>PDF</button>
         </form>
-        <details id="brs-signature">
+        <details id="brs-signature" class="flz-details">
             <summary><?php p($l->t('Grafische Unterschrift hinzufügen (optional)')); ?></summary>
             <p class="brs-signature-hint"><?php p($l->t('Die Unterschrift wird nur für diese eine PDF verwendet und nicht auf dem Server gespeichert.')); ?></p>
             <label for="brs-signature-file"><?php p($l->t('Bilddatei auswählen')); ?>

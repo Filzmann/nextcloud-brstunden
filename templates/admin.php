@@ -8,6 +8,7 @@ use OCA\BrStunden\Service\DocumentTemplateSettingsService;
 
 script(Application::APP_ID, 'admin-settings');
 script('brstunden', 'shared/pdfjs-loader');
+script('brstunden', 'shared/components');
 script(Application::APP_ID, 'admin-form');
 style(Application::APP_ID, 'style');
 $assignments = is_array($_['assignments'] ?? null) ? $_['assignments'] : [];
@@ -116,8 +117,8 @@ $anchorDefaults = [
     <h2 id="brstunden-admin-heading"><?php p($l->t('BR-Stunden: Berechtigungen')); ?></h2>
     <p><?php p($l->t('Ordne die sieben Fachberechtigungen den BR-Rollen Mitglied und Vorsitz zu. Die Stellvertretung wird wie der Vorsitz gewertet. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die Gruppen-IDs der Rollen werden app-lokal in dieser App gespeichert (siehe BR-Rollen-Gruppen oben).')); ?></p>
     <form id="brstunden-capability-settings">
-        <div class="brs-table-wrap">
-            <table class="brs-matrix">
+        <div class="brs-table-wrap flz-table-wrap">
+            <table class="brs-matrix flz-table">
                 <caption><?php p($l->t('Berechtigungsmatrix')); ?></caption>
                 <thead><tr>
                     <th scope="col"><?php p($l->t('Berechtigung')); ?></th>
@@ -249,11 +250,11 @@ $anchorDefaults = [
                 </aside>
             </div>
         </div>
-        <details class="brs-form-coordinates">
+        <details class="brs-form-coordinates flz-details">
             <summary><?php p($l->t('Koordinaten und Ausrichtung bearbeiten')); ?></summary>
             <p><?php p($l->t('Alternativ setzt ein Klick in die Vorschau das aktive Feld. Die Koordinaten gelten in PDF-Punkten ab der linken unteren Ecke.')); ?></p>
-            <div class="brs-table-wrap">
-                <table class="brs-anchor-table" id="brstunden-anchor-table">
+            <div class="brs-table-wrap flz-table-wrap">
+                <table class="brs-anchor-table flz-table" id="brstunden-anchor-table">
                     <caption><?php p($l->t('Markierungen (* = Pflichtfeld)')); ?></caption>
                     <thead><tr>
                         <th scope="col"><?php p($l->t('Feld')); ?></th>

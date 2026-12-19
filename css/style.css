@@ -130,27 +130,17 @@
 }
 
 .brs-table-wrap {
-    overflow-x: auto;
     margin-top: 12px;
 }
 
-.brs-matrix {
-    border-collapse: collapse;
-}
-
-.brs-matrix th,
-.brs-matrix td {
+/* width/border-collapse sowie th/td border+padding+text-align kommen aus .flz-table (js/shared/components.js). */
+.brs-matrix.flz-table th,
+.brs-matrix.flz-table td {
     padding: 8px 10px;
     border-bottom: 1px solid var(--color-border);
-    vertical-align: top;
-}
-
-.brs-matrix thead th {
-    text-align: left;
 }
 
 .brs-matrix tbody th {
-    text-align: left;
     white-space: nowrap;
 }
 
@@ -163,7 +153,7 @@
     color: var(--color-text-maxcontrast);
 }
 
-.brs-matrix td {
+.brs-matrix.flz-table td {
     text-align: center;
 }
 
@@ -188,25 +178,22 @@
 }
 
 .brs-table {
-    width: 100%;
-    border-collapse: collapse;
     min-width: 820px;
 }
 
-.brs-table th,
-.brs-table td {
+.brs-table.flz-table th,
+.brs-table.flz-table td {
     padding: 8px 10px;
     border-bottom: 1px solid var(--color-border);
     text-align: right;
     white-space: nowrap;
-    vertical-align: top;
 }
 
-.brs-table th:first-child {
+.brs-table.flz-table th:first-child {
     text-align: left;
 }
 
-.brs-table thead th {
+.brs-table-wrap.flz-table-wrap .brs-table thead th {
     font-weight: 700;
     background: var(--color-background-hover);
 }
@@ -634,7 +621,6 @@
 
 .brs-form-coordinates summary
 {
-    cursor: pointer;
     padding-block: 8px;
 }
 
@@ -655,7 +641,4 @@
     width: 90px;
 }
 
-.brs-anchor-table th,
-.brs-anchor-table td {
-    padding: 4px 8px;
-}
+/* th/td-Padding der Anchor-Tabelle kommt aus .flz-table (identisch 4px 8px). */

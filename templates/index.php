@@ -1,5 +1,6 @@
 <?php
 script('brstunden', 'shared/app-shell');
+script('brstunden', 'shared/components');
 script('brstunden', 'shared/api-client');
 script('brstunden', 'shared/pdfjs-loader');
 script('brstunden', 'modules/api');
