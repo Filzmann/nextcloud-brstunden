@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { brstundenTemplateSource } from '../Support/template-source.mjs';
 
 // Szenarien für den zentralen pdfjs-Loader aus dem Kategorie-A-Bundle
 // (js/shared/pdfjs-loader.js -> window.OCA.BrStunden.Shared.pdfjs):
@@ -84,7 +85,7 @@ function createLoader({ withLinkTo = true, stubModule = false } = {}) {
     assert.ok(loaderPos >= 0, 'admin.php muss shared/pdfjs-loader laden.');
     assert.ok(consumerPos >= 0 && loaderPos < consumerPos, 'admin.php muss shared/pdfjs-loader vor admin-form laden.');
 
-    const indexTemplate = readFileSync(resolve(appRoot, 'templates/index.php'), 'utf8');
+    const indexTemplate = brstundenTemplateSource(appRoot);
     const indexLoaderPos = indexTemplate.indexOf("script('brstunden', 'shared/pdfjs-loader')");
     const indexConsumerPos = indexTemplate.indexOf("script('brstunden', 'modules/api')");
     assert.ok(indexLoaderPos >= 0 && indexConsumerPos >= 0 && indexLoaderPos < indexConsumerPos, 'index.php muss shared/pdfjs-loader vor dem ersten Konsumenten laden.');

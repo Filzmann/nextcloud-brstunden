@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
-$template = file_get_contents($root . '/templates/index.php');
+$template = brstunden_template_source($root);
 $info = file_get_contents($root . '/appinfo/info.xml');
 $application = file_get_contents($root . '/lib/AppInfo/Application.php');
 if ($template === false || $info === false || $application === false) throw new RuntimeException('BRStunden-Vertragsdatei konnte nicht gelesen werden.');

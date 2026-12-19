@@ -23,4 +23,5 @@ spl_autoload_register(static function (string $class) use ($workspaceRoot, $appR
 });
 
 require_once $workspaceRoot . '/test-harness/Support/assertions.php';
+require_once __DIR__ . '/Support/template_source.php';
 require_once __DIR__ . '/unit/helpers.php';

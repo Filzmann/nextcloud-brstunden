@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { brstundenTemplateSource } from '../Support/template-source.mjs';
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const bundleRoot = resolve(appRoot, 'js/shared');
@@ -42,7 +43,7 @@ if (!license.includes('SPDX-License-Identifier: AGPL-3.0-or-later')
     throw new Error('Die gebündelten Lizenzmetadaten fehlen.');
 }
 
-const indexTemplate = readFileSync(resolve(appRoot, 'templates/index.php'), 'utf8');
+const indexTemplate = brstundenTemplateSource(appRoot);
 for (const asset of ['api-client', 'model', 'repository', 'ui']) {
     if (!indexTemplate.includes(`script('brstunden', 'shared/${asset}')`)) {
         throw new Error(`Das Template lädt shared/${asset} nicht app-lokal.`);
