@@ -20,5 +20,7 @@ return [
         ['name' => 'documentSettings#uploadForm', 'url' => '/api/document-settings/form', 'verb' => 'POST'],
         ['name' => 'documentSettings#saveForm', 'url' => '/api/document-settings/form', 'verb' => 'PUT'],
         ['name' => 'documentSettings#formPreview', 'url' => '/api/document-settings/form', 'verb' => 'GET'],
+        ['name' => 'demo_admin#install', 'url' => '/api/admin/demo-pack/install', 'verb' => 'POST'],
+        ['name' => 'demo_admin#cleanup', 'url' => '/api/admin/demo-pack/cleanup', 'verb' => 'POST'],
     ],
 ];

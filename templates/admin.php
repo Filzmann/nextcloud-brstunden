@@ -7,6 +7,7 @@ use OCA\BrStunden\Pdf\PdfOverlayRenderer;
 use OCA\BrStunden\Service\DocumentTemplateSettingsService;
 
 script(Application::APP_ID, 'admin-settings');
+script(Application::APP_ID, 'admin-demo');
 script('brstunden', 'shared/pdfjs-loader');
 script('brstunden', 'shared/components');
 script(Application::APP_ID, 'admin-form');
@@ -301,3 +302,4 @@ $anchorDefaults = [
     </form>
     <div hidden id="brstunden-form-state" data-form-state="<?php p(json_encode($formState, JSON_THROW_ON_ERROR)); ?>"></div>
 </section>
+<?php require __DIR__ . '/partials/backend/demo-panel.php'; ?>

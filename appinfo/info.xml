@@ -47,6 +47,10 @@ Part of the Filzmann Full Suite for Nextcloud (open source, AGPL).</description>
     <background-jobs>
         <job>OCA\BrStunden\BackgroundJob\MonthlyReminderJob</job>
     </background-jobs>
+    <commands>
+        <command>OCA\BrStunden\Command\SeedDemoCommand</command>
+        <command>OCA\BrStunden\Command\CleanupDemoCommand</command>
+    </commands>
     <repair-steps>
         <post-migration>
             <step>OCA\BrStunden\Migration\EnsureBrGroupsStep</step>
