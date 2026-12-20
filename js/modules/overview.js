@@ -36,6 +36,9 @@
         const actionable = editable || exportable;
         const missing = isMissing(overview, month.number, entry);
         const classes = ['brs-month-cell'];
+        if (entry) {
+            classes.push('is-filled');
+        }
         if (missing) {
             classes.push('is-missing');
         }

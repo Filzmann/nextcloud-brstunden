@@ -198,6 +198,16 @@
     background: var(--color-background-hover);
 }
 
+.brs-table td.brs-month-cell.is-filled {
+    background: color-mix(in srgb, var(--color-primary-element) 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-primary-element);
+}
+
+.brs-table td.brs-month-cell.is-filled .brs-cell-button:hover,
+.brs-table td.brs-month-cell.is-filled .brs-cell-button:focus-visible {
+    background: color-mix(in srgb, var(--color-primary-element) 18%, transparent);
+}
+
 .brs-table .is-missing {
     color: var(--color-text-lighter);
 }

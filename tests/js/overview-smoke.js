@@ -86,6 +86,11 @@ assert(html.includes('BR 1,5'));
 assert(html.includes('FoBi 0,5'));
 assert(html.includes('is-current-user'));
 assert(html.includes('is-own-missing'));
+// Gefüllte Monate müssen markiert sein (is-filled), fehlende nicht
+assert(html.includes('brs-month-cell is-filled has-action'));
+assert(html.includes('class="brs-month-cell is-missing is-own-missing has-action"'));
+assert(!html.includes('brs-month-cell is-filled is-missing'));
+assert(!html.includes('<td class="brs-month-cell is-missing">-</td>'.replace('is-missing','is-filled is-missing')));
 assert(html.includes('>Fehlt</button>'));
 assert(html.includes('<td class="brs-month-cell is-missing">-</td>'));
 assert(!html.includes('nur Ihre eigene Zeile'));

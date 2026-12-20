@@ -1,112 +1,75 @@
-# BR-Stunden
+# Filzmann BR-Stunden
 
-Monatliche Erfassung und Jahresuebersicht von BR-Stunden.
-
-BR-Stunden laeuft DSGVO-konform auf Ihrem eigenen Nextcloud-Server. Es gibt
-keine dedizierte BR-Stunden-Software als On-Prem-Alternative am Markt; die
-Dokumentation der Stunden freigestellter Betriebsratsmitglieder (BAG-relevant)
-bleibt damit in Ihrer Hand — ohne Abo bei externer BR-SaaS und ohne dass
-diese Daten an externe Cloud-Dienste verlassen.
+BR-Stunden erfasst die monatlichen BR-Stunden und FoBi-Stunden jedes
+Betriebsratsmitglieds — mit Jahresübersicht, Monatsende-Reminder und PDF-Export.
 
 ## Für Anwenderinnen und Anwender
 
-Sie öffnen die App über das App-Menü oben in Nextcloud. Erfasst BR-Stunden je BR-Mitglied und Monat, erzeugt Jahresuebersichten und erinnert am Monatsende an fehlende Eintraege.
+### Stunden eintragen (Hauptansicht)
 
-In der Jahresübersicht sehen Sie mit der Berechtigung „Eigene Zeile sehen“
-Ihre eigene Zeile. Mit der zusätzlichen Berechtigung „Fremde Zeilen sehen“
-sehen Sie dort alle BR-Mitglieder — die übrigen Funktionen der App bleiben
-davon unberührt.
+Oben wählen Sie den Monat und tragen BR-Stunden, davon freigestellte Stunden,
+FoBi-Stunden und eine optionale Notiz ein. „Speichern“ legt den Monat an oder
+korrigiert ihn, „Löschen“ entfernt ihn, „PDF“ erzeugt den Stundenzettel. Eine
+Grafische Unterschrift kann optional hinterlegt werden (Marker im PDF-Formular).
 
 ![Hauptansicht mit synthetischen Demo-Daten](screenshots/hauptansicht.png)
 
-Die wichtigsten Bedienschritte im Überblick:
+### Jahresübersicht
+
+Die Jahresübersicht zeigt eine Zeile pro BR-Mitglied und eine Spalte pro Monat. Monate
+bis zum aktuell bearbeitbaren Monat, für die noch kein Eintrag vorliegt, sind als
+fehlend markiert (rot „Fehlt“); befüllte Monate sind zusätzlich markiert (farbiger
+Akzentbalken und dezente Hinterlegung) und zeigen die erfassten Stunden (BR und FoBi)
+samt Summenspalte. Mit der Berechtigung „Fremde Zeilen sehen“ werden alle BR-Mitglieder
+angezeigt, sonst nur die eigene Zeile.
+
+### Bedienung im Detail
+
+Über die Monatsauswahl wechseln Sie den Monat; das Jahr oben rechts wechselt die
+Jahresübersicht. Alle Eingaben werden serverseitig geprüft — nur eigene Monate und nur
+bis zum freigegebenen Zeitraum dürfen bearbeitet werden.
 
 ![Bedienung mit synthetischen Demo-Daten](screenshots/bedienung.png)
 
-Tragen Sie für den ausgewählten Monat Ihre BR-Stunden und Fortbildungsstunden
-ein. Unter „davon freigestellt“ können Sie zusätzlich angeben, wie viele der
-eingetragenen BR-Stunden in die Freistellung fielen. Bei Bedarf lassen Sie
-das Feld leer. Bei bisherigen Einträgen ohne diese Angabe sehen Sie ebenfalls
-ein leeres Feld. Die Gesamtstunden ergeben sich aus BR-Stunden und
-Fortbildungsstunden. In der Standardabrechnung finden Sie die Angabe in
-einem eigenen Feld.
-
-Über den Tab **„Einstellungen“** gelangen Sie zu „Meine Adresse“: Dort können
-Sie Ihre **vollständige Postanschrift** eintragen (Straße und Hausnummer,
-PLZ, Ort). Sie wird im Nextcloud-Profil
-gespeichert — mit der Default-Sichtbarkeit „nur ich“; eine bereits von Ihnen
-gewählte Sichtbarkeit bleibt erhalten. Dort erscheint sie unter
-„Einstellungen“ → „Profil & Kontakt“ im Feld **„Ort“** (Platzhalter
-„Your city“): Auch wenn dort nur „Ort“ steht, gehört die ganze Adresse
-(inkl. Straße) in dieses eine Feld. Aus der Adresse wird der Ausstellungsort
-(PLZ + Ort) für die Abrechnung ermittelt, und sie kann über den Marker
-`member_address` in einem eigenen PDF-Formular erscheinen.
-
 ## Für Administratorinnen und Administratoren
 
-Die App wird in der App-Verwaltung von Nextcloud aktiviert und im eigenen
-Admin-Bereich der App eingerichtet und konfiguriert.
+### Einrichtung und Freigabezeitraum
+
+Aktivieren Sie die App und konfigurieren Sie im Admin-Bereich den bearbeitbaren
+Zeitraum (bis zu welchem Monat rückwirkend Stunden eingetragen werden dürfen) sowie
+PDF-/Unterschrifts-Einstellungen (Marker-Font, Größe, Position). Fachrechte werden
+über die native Nextcloud-Gremiengruppe vergeben.
 
 ![Admin-Bereich mit synthetischen Demo-Daten](screenshots/admin.png)
 
-Zuerst ordnen Sie im Admin-Bereich unter „BR-Rollen-Gruppen“ den drei
-BR-Rollen (Mitglied, Vorsitz, Stellvertretung) je eine vorhandene
-Nextcloud-Gruppe zu. Ohne gültige Zuordnung bleiben alle Fachzugriffe
-gesperrt — sofern nicht bereits BR-Identitätsgruppen in der zentralen
-Organisationsdefinition (`flz_organization`) hinterlegt sind; diese werden
-automatisch übernommen, bis Sie hier eine app-lokale Zuordnung speichern.
-Anschließend ordnen Sie unter „Berechtigungen“ die sechs Fachberechtigungen
-den Berechtigungsrollen „BR-Mitglied“ und „BR-Vorsitz“ zu — die Stellvertretung
-wird wie der Vorsitz gewertet. Die Berechtigungsmatrix-App
-(`flz_permission_matrix`) ist optional und zeigt diese Rechte nur an.
+### Monatsende-Reminder
 
-Unter „Ausgabelocale“ stellen Sie die Sprache für Abrechnungen, Reminder und
-Datumsangaben ein („System übernehmen“ oder eine der angebotenen Locales wie
-de-DE, en-GB, en-US). Die gewählte Locale wird reproduzierbar in der
-freigegebenen Dokumentvorlage gespeichert.
+Ein Hintergrundjob am letzten Tag des Monats verschickt Erinnerungs-E-Mails an
+Mitglieder mit fehlenden Monaten. Jeder Lauf wird pro Jahr/Monat in
+`brs_reminder_runs` markiert, damit keine Monatsend-Mail doppelt versendet wird;
+Empfängerlisten werden nicht gespeichert, nur aggregierte Laufwerte.
 
-Der Ausstellungsort in der Abrechnung wird immer zuerst aus dem Profil des
-jeweiligen Mitglieds ermittelt (Ort aus der hinterlegten Adresse mit PLZ);
- erst wenn das Profil keinen Ort liefert, wird die hier konfigurierte
-Ausstellungsstadt aus dem Backend verwendet.
+### Demo-Content
 
-Im Admin-Bereich der App werden die organisationsbezogenen Stammdaten der
-Abrechnung gepflegt. Unter „Eigenes PDF-Formular“ können Sie ein eigenes
-Formular hochladen. Die Vorschau erscheint direkt nach dem Upload; das
-hochgeladene Formular wird mit dem Upload sofort gespeichert und bleibt auch
-beim erneuten Öffnen der Adminseite erhalten.
+`occ brstunden:demo:seed` erzeugt synthetische Stundenjahre und ein Demokonto,
+`occ brstunden:demo:cleanup` räumt auf. Der Datenschutzbeauftragte kann den
+Demo-Content zentral über `flz_organization` (de-)aktivieren.
 
-1. Ziehen Sie in der Vorschau einen Rahmen um die Stelle, an der der Wert
-   erscheinen soll.
-2. Wählen Sie das passende Feld aus und bestätigen Sie die Zuordnung. Wiederholen
-   Sie das für Nachname, Vorname, Monat, BR-Stunden, Fortbildungsstunden und
-   Gesamtstunden. Ausstellungsort und -datum können Sie ebenso getrennt
-   markieren wie freigestellte Stunden über „davon freigestellt"
-   (`released_hours`). Organisationsname, Organisationsanschrift sowie
-   Einleitungs- und Fußtext können Sie optional markieren, falls das Formular
-   sie nicht bereits enthält.
-3. Ziehen Sie eine platzierte Markierung an die gewünschte Stelle auf derselben
-   Seite. Ziehen Sie am Griff des Rahmens, um dessen Größe zu ändern. Die
-   Rahmen zeigen Beispieltexte des jeweiligen Felds. Öffnen Sie die Markierung
-   per Klick oder Tastatur: In der Spalte rechts vom Dokument wählen Sie
-   Helvetica, Times-Roman oder Courier und die gewünschte Schriftgröße oder
-   löschen die Markierung. Jede Änderung wird automatisch gespeichert.
-4. Wenn Sie die Adminseite erneut öffnen, können Sie die gespeicherten
-   Markierungen weiter bearbeiten. Geben Sie den Entwurf separat frei, damit
-   neue Abrechnungen seine Einstellungen verwenden; dabei muss mindestens eine
-   Markierung gesetzt sein, Pflichtfelder gibt es keine.
+### Querverträge zu anderen Apps
 
-Sie können Markierungen auch per Tastatur setzen und bearbeiten. Öffnen Sie
-dafür die Koordinatentabelle und tragen Sie Seite und Position ein. Dort
-können Sie auch die Ausrichtung festlegen.
+- **flz_permission_matrix** zeigt die BR-Rollen zentral; **flz_data_protection**
+  bündelt Auskunft und Retention. **brtop** liefert die Sitzungstermine, zu denen
+  Stunden relevant sind. Es ist ratsam, BR-Stunden zusammen mit brtop und der
+  Berechtigungsmatrix zu betreiben, damit Rollen, Sitzungen und Stundenabrechnung
+  konsistent zusammenspielen.
 
-## Grafische Unterschrift in der Abrechnung
+## Anhang für Entwicklerinnen und Entwickler: offene Verträge (V1)
 
-Vor dem PDF-Download kann optional eine grafische Unterschrift ergänzt werden –
-entweder als Bilddatei oder direkt per Touch/Maus auf einer Zeichenfläche. Die
-Unterschrift wird nur für diese eine PDF verwendet, in-memory verarbeitet und
-**nicht auf dem Server gespeichert**. Im Standardformular landet sie oberhalb der
-Unterschrift-Linie; im eigenen PDF-Formular markieren Sie dafür optional das Feld
-„Unterschrift“ (Rahmen = Signaturfläche).
+- `ProductFamilyCapability` (Version 1.0, Payload mit `version`) deklariert die
+  Produktfamilie `br` für OrgSuite/Navigation.
+- Es gibt keine eigenen öffentlichen Fach-Events; die App konsumiert bei Bedarf
+  flz_shared-/Capability-Verträge fail-closed (fehlender Provider = leerer,
+  gültiger Standalone-Zustand).
+- Demo-Content-Vertrag DC-01 über `brstunden:demo:seed` / `brstunden:demo:cleanup`.
 
 Alle Screenshots in diesem Handbuch zeigen ausschließlich synthetische Demo-Daten.
