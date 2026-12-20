@@ -11,6 +11,8 @@
 
 ## Unreleased
 
+- FR-02 Teil 4 (2026-12-20): Öffentlicher V1-Handshake vollständig — neue `lib/PublicApi/V1/Contract.php` (APP_ID/VERSION `1.0`/`supports()`), `ProductFamilyCapability` deklariert additiv `version = Contract::VERSION`; bestehende Vertragskonstanten (`CONTRACT_VERSION`) an `Contract::VERSION` gekoppelt. Test: `tests/Contract/ProductFamilyCapabilityV1ContractTest.php` (Handshake, Version im Payload, exakte V1-Schlüsselmenge); PHP-Suite grün.
+
 - Berechtigungen der Jahresübersicht positiv formuliert statt negativem Fallback: neue Berechtigung `hours.overview.read-own` („Eigene Zeile sehen“, Default: alle BR-Mitglieder) und `hours.overview.read` umbenannt zu „Fremde Zeilen sehen“ (Default: Vorsitz inkl. Stellvertretung). `yearOverview()` sowie die Antworten nach Speichern/Löschen liefern bei „Fremde Zeilen sehen“ alle Zeilen, bei nur „Eigene Zeile sehen“ nur die eigene (`ownRowOnly`), ohne beide Rechte keine Zeilen. Admin-Matrix, PermissionProvider, Handbuch und Architektur-Doku angepasst; DDEV-Config unverändert gültig (`permission_roles_overview_read=["chair"]`, `read-own` über Default [member]).
 - BR-Rollen-Gruppen im Admin: vorhandene passende Gruppen werden über den kanonischen `BrRoleGroupDetector` (flz_shared 0.6.0) erkannt und in den Auswahlfeldern vorausgewählt (app-lokale Konfiguration hat weiterhin Vorrang). Vendor-Bundle auf 0.6.0 aktualisiert.
 
