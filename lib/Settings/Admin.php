@@ -8,6 +8,7 @@ use OCA\BrStunden\AppInfo\Application;
 use OCA\BrStunden\Service\BrGroupsService;
 use OCA\BrStunden\Service\CapabilitySettingsService;
 use OCA\BrStunden\Service\DocumentTemplateSettingsService;
+use OCA\BrStunden\Service\BrStundenDemoPackService;
 use OCA\BrStunden\Service\LocaleService;
 use OCA\BrStunden\Vendor\Filzmann\Shared\Service\BrRoleGroupDetector;
 use OCP\AppFramework\Http\TemplateResponse;
@@ -23,6 +24,7 @@ final class Admin implements ISettings {
         private DocumentTemplateSettingsService $documentSettings,
         private LocaleService $locale,
         private IGroupManager $groupManager,
+        private BrStundenDemoPackService $demoPack,
     ) {
         $this->detector = new BrRoleGroupDetector($groupManager);
     }
@@ -38,6 +40,7 @@ final class Admin implements ISettings {
             'outputLocale' => $this->locale->outputLocale(),
             'configuredLocale' => $this->locale->configuredLocale(),
             'supportedLocales' => LocaleService::SUPPORTED_LOCALES,
+            'demoActive' => $this->demoPack->isActive(),
         ]);
     }
 

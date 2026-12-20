@@ -28,7 +28,7 @@ Server-side permissions based on the app-locally selected council groups (fail-c
 All data stays on your own Nextcloud server (self-hosted / on-prem): no US cloud, no third-country transfer, no DPA with US providers required. Open source under the AGPL — the source code and data sovereignty stay with you.
 
 Part of the Filzmann Full Suite for Nextcloud (open source, AGPL).</description>
-    <version>0.5.0</version>
+    <version>0.5.1</version>
     <licence>agpl</licence>
     <author>Filzmann Software</author>
     <namespace>BrStunden</namespace>
@@ -47,6 +47,10 @@ Part of the Filzmann Full Suite for Nextcloud (open source, AGPL).</description>
     <background-jobs>
         <job>OCA\BrStunden\BackgroundJob\MonthlyReminderJob</job>
     </background-jobs>
+    <commands>
+        <command>OCA\BrStunden\Command\SeedDemoCommand</command>
+        <command>OCA\BrStunden\Command\CleanupDemoCommand</command>
+    </commands>
     <repair-steps>
         <post-migration>
             <step>OCA\BrStunden\Migration\EnsureBrGroupsStep</step>

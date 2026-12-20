@@ -3,11 +3,14 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { brstundenTemplateSource } from '../Support/template-source.mjs';
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const bundleRoot = resolve(appRoot, 'js/shared');
 const requiredAssets = [
     'api-client.js',
+    'app-shell.js',
+    'components.js',
     'model.js',
     'overlay.js',
     'pdfjs-loader.js',
@@ -24,13 +27,16 @@ for (const asset of requiredAssets) {
 }
 
 const lock = JSON.parse(readFileSync(resolve(bundleRoot, 'flz-shared.lock.json'), 'utf8'));
+const vendorLock = JSON.parse(readFileSync(resolve(appRoot, 'vendor/flz-shared/flz-shared.lock.json'), 'utf8'));
 if (lock.schema !== 1
     || lock.component !== 'browser'
     || lock.app_id !== 'brstunden'
     || lock.app_namespace !== 'BrStunden'
     || lock.browser_global !== 'window.OCA.BrStunden.Shared'
     || lock.packages?.browser?.name !== '@filzmann/shared-browser'
-    || lock.packages?.browser?.version !== '0.3.0'
+    
+    || lock.packages?.browser?.version !== vendorLock.packages?.browser?.version
+    || lock.packages?.browser?.sha256 !== vendorLock.packages?.browser?.sha256
     || !/^[a-f0-9]{64}$/.test(lock.packages?.browser?.sha256 || '')
     || Object.keys(lock.packages || {}).join(',') !== 'browser') {
     throw new Error('Der Browser-Lock beschreibt nicht ausschließlich das isolierte brstunden-Bundle.');
@@ -42,14 +48,21 @@ if (!license.includes('SPDX-License-Identifier: AGPL-3.0-or-later')
     throw new Error('Die gebündelten Lizenzmetadaten fehlen.');
 }
 
-const indexTemplate = readFileSync(resolve(appRoot, 'templates/index.php'), 'utf8');
-for (const asset of ['api-client', 'model', 'repository', 'ui']) {
+const indexTemplate = brstundenTemplateSource(appRoot);
+for (const asset of ['app-shell', 'components', 'api-client', 'model', 'repository', 'ui']) {
     if (!indexTemplate.includes(`script('brstunden', 'shared/${asset}')`)) {
         throw new Error(`Das Template lädt shared/${asset} nicht app-lokal.`);
     }
 }
+if (!indexTemplate.includes('<div id="brstunden-app" class="flz-app-shell">')) {
+    throw new Error('Der App-Root traegt nicht die Shell-Basis-Klasse flz-app-shell.');
+}
+if (!indexTemplate.includes('role="tablist" class="flz-tabs"')) {
+    throw new Error('Die Tablist traegt nicht die Basis-Klasse flz-tabs.');
+}
 
 const loadOrder = new Map([
+    ['shared/app-shell', 'shared/api-client'],
     ['shared/api-client', 'modules/api'],
     ['shared/pdfjs-loader', 'modules/api'],
     ['shared/model', 'models/hour-entry'],
@@ -128,6 +141,8 @@ const context = vm.createContext({
 });
 
 for (const relative of [
+    'js/shared/app-shell.js',
+    'js/shared/components.js',
     'js/shared/api-client.js',
     'js/shared/l10n.js',
     'js/shared/model.js',
@@ -145,6 +160,16 @@ for (const relative of [
 }
 
 const shared = window.OCA?.BrStunden?.Shared;
+if (!shared?.appShell?.css?.includes('.flz-app-shell{') || !shared?.appShell?.css?.includes('.flz-tabs{')) {
+    throw new Error('Das gebündelte app-shell-Modul (Paket laut Lock) stellt die App-Shell-/Tab-Basis-CSS nicht bereit.');
+}
+if (!shared?.components?.css?.includes('.flz-table{')
+    || !shared?.components?.css?.includes('.flz-table-wrap{overflow-x:auto;}')
+    || !shared?.components?.css?.includes('.flz-details summary{cursor:pointer;}')
+    || !shared?.components?.css?.includes('.flz-buttonset{')
+    || !shared?.components?.css?.includes('.flz-box{')) {
+    throw new Error('Das gebündelte components-Modul (Paket laut Lock) stellt die Komponenten-Basis-CSS nicht bereit.');
+}
 if (!shared?.api?.ApiClient
     || !shared?.models?.Model
     || !shared?.repositories?.Repository

@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitBrStundenFlzShared6cac284518226491
+class ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -32,6 +32,9 @@ class ComposerStaticInitBrStundenFlzShared6cac284518226491
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessRepositoryInterface' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessRepositoryInterface.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessService' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessService.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Controller\\ApiResponder' => __DIR__ . '/../..' . '/src/Controller/ApiResponder.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\DemoContent\\DemoContentPackInterface' => __DIR__ . '/../..' . '/src/DemoContent/DemoContentPackInterface.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Event\\DemoContentStateChangedEvent' => __DIR__ . '/../..' . '/src/Event/DemoContentStateChangedEvent.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Html\\AllowlistHtmlSanitizer' => __DIR__ . '/../..' . '/src/Html/AllowlistHtmlSanitizer.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => __DIR__ . '/../..' . '/src/Model/ModelApiTrait.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => __DIR__ . '/../..' . '/src/Service/BrRoleGroupDetector.php',
@@ -39,14 +42,15 @@ class ComposerStaticInitBrStundenFlzShared6cac284518226491
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\GroupProvisioningService' => __DIR__ . '/../..' . '/src/Service/GroupProvisioningService.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener' => __DIR__ . '/../..' . '/src/SuiteNavigation/StandaloneNavigationListener.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\SuiteMenuReader' => __DIR__ . '/../..' . '/src/SuiteNavigation/SuiteMenuReader.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Ui\\AdminAccessOverlay' => __DIR__ . '/../..' . '/src/Ui/AdminAccessOverlay.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitBrStundenFlzShared6cac284518226491::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitBrStundenFlzShared6cac284518226491::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitBrStundenFlzShared6cac284518226491::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54::$classMap;
 
         }, null, ClassLoader::class);
     }

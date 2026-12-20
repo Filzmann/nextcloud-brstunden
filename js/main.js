@@ -475,8 +475,8 @@
                 <span>${format.esc(preview.summary.missingMonths)} fehlende Monate</span>
                 <span>${preview.isLastDayOfMonth ? 'Monatsende' : translate('brstunden', 'Vorschau')}</span>
             </div>
-            <div class="brs-table-wrap" data-persistent-horizontal-scroll>
-                <table class="brs-table brs-reminder-table">
+            <div class="brs-table-wrap flz-table-wrap" data-persistent-horizontal-scroll>
+                <table class="brs-table brs-reminder-table flz-table">
                     <thead><tr><th>BR-Mitglied</th><th>Fehlende Monate</th><th>Status</th></tr></thead>
                     <tbody>${body}</tbody>
                 </table>

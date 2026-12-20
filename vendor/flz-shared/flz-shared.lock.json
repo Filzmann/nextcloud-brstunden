@@ -7,13 +7,13 @@
     "packages": {
         "php": {
             "name": "filzmann/shared-runtime",
-            "version": "0.6.0",
-            "sha256": "40c43ef207838e04197bfe3c17642c3d279ce043d8741b4ff1369ab6efcacf27"
+            "version": "0.9.3",
+            "sha256": "e6c711a73f049d5cc34020fa53b9dd32cf70aaa8fb45af6385709a19399b79fd"
         },
         "browser": {
             "name": "@filzmann/shared-browser",
-            "version": "0.4.0",
-            "sha256": "c305ebb8d1d58eba6d66bdcacbe65ae6c2fe943dbd25948b622dc967245810b8"
+            "version": "0.7.0",
+            "sha256": "239f82dc0c63cc00847f4e896bb75f1419dd267cb0a6771ad9faf225b54afaa7"
         }
     }
 }

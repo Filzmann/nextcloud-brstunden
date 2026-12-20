@@ -150,3 +150,16 @@ projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
 - **Blocker:** `GET /login` → HTTP 500; `data/nextcloud.log` meldet „Allowed memory size of 1073741824 bytes exhausted“ (Request used 1018 MB of 1024M) bei Login-Requests. Browser-Smoke (`scripts/browser-ddev-smoke.sh`, flz-smoke/br-demo-1) daher nicht durchführbar; Admin-Oberfläche (Drag-Rahmen, Ausgabelocale, 2-Spalten-Matrix) visuell **nicht geprüft**. Ursache vermutlich Web-PHP memory_limit (CLI: -1); Erhöhung in der DDEV-Konfiguration ist zustandsändernd und wartet auf Freigabe.
 - Lokal grün: `php tests/run.php`, `node tests/run-js.mjs`, `node --check` alle JS, L10nCatalogContractTest (229 Keys), Parent `check-ui-consistency-contract.sh`, `check-js-runtime-coverage --repo brstunden --base HEAD`, `check-app-manuals` (brstunden OK).
 - Offen: Reminder-/PDF-/Locale-Verhalten auf laufender Instanz (Browser/API mit Login) nach Behebung des Memory-Limits.
+
+## DDEV-Abnahmelauf 2026-12-19 (maschinell prüfbarer Anteil)
+
+Maschinell geprüft in diesem Lauf (DDEV `nextcloud-dev`, Nextcloud 35.0.3.2, `occ status`: maintenance false, needsDbUpgrade false):
+
+- App ist enabled (`occ config:app:get brstunden enabled` = yes).
+- PHP-Suite `php tests/run.php`: OK. JS-Suite `node tests/run-js.mjs`: OK.
+- Browser (headless Chrome, synthetischer Account `brwcheck`): `GET /index.php/apps/brstunden/` → HTTP 200, App-Root vorhanden; keine JS-Konsolenfehler außer den umgebungsbedingten Theming-Favicon-500ern (appdata-Theming in DDEV nicht schreibbar) und fachlich erwarteten 403s (fehlende Berechtigung des synthetischen Accounts).
+
+- Keine app-spezifischen DDEV-Smoke-Skripte vorhanden; Abdeckung über PHP-/JS-Suiten und Browser-Pass.
+
+
+Manuelle Browser-Feinschritte (Tastatur/Fokus im Detail, reale Smartphone-Ansicht) bleiben außerhalb dieses Laufs und sind — soweit nicht oben als bestanden belegt — als „nicht geprüft“ zu werten.

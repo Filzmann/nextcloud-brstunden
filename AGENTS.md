@@ -36,7 +36,7 @@ Kernprozess:
 
 
 - Dieses Verzeichnis ist ein eigenstaendiges Git-Repository fuer die BR-App `brstunden`.
-- Andere eigene Nextcloud-Apps, zum Beispiel `brtop` oder `adplaner`, leben in eigenen Repositories.
+- Andere eigene Nextcloud-Apps, zum Beispiel `brtop` oder `flzplaner`, leben in eigenen Repositories.
 - Diese Datei und lokal referenzierte Skills bilden bei einem direkten Start in diesem Repository die vollständige Repository-Steuerung.
 - Fuer Git-, Sandbox-, DDEV-/`occ`-Sicherheit, Verifikation und Learning Candidates gilt der lokal mitgefuehrte Skill `work-in-nextcloud-app`; die folgenden BRStunden-Regeln und Pruefungen ergaenzen ihn.
 
@@ -80,7 +80,7 @@ Wichtige Pruefungen:
   durch Wahrheitswertprüfung noch durch Reminderlogik als fehlend gelten.
 - App-spezifische Fachlogik bleibt in BRStunden; gemeinsame Bausteine wandern
   erst bei mindestens zwei semantisch gleichen, testbaren Nutzungen nach
-  LocalBase.
+  `flz_shared`.
 - Personenbezogene Stunden- und Bearbeitungsbezüge werden ausschließlich über
   den öffentlichen V1-Vertrag von `flz_data_protection` bereitgestellt.
   Fremde Stundensätze, Notizen und UIDs bleiben aus der subjectgebundenen
@@ -125,8 +125,8 @@ Vor groesseren Refactorings zuerst Charakterisierungstests fuer das bestehende g
 - Tests sind Teil der Architekturarbeit und kein optionaler Nachtrag. Neue oder refaktorierte BRStunden-Fachlogik bekommt passende Charakterisierungs-, Unit-, Contract- oder Smoke-Tests, bevor darauf weiter aufgebaut wird.
 - Schnelle PHP-Suite: `php tests/run.php`
 - Schnelle JavaScript-Suite: `node tests/run-js.mjs`
-- Nach LocalBase-Aenderungen mindestens die betroffenen BRStunden-Smoke-/Contract-Tests laufen lassen.
-- Gemeinsame LocalBase-Test-Helper nutzen, wenn dadurch echte Setup-Duplizierung verschwindet, ohne die Lesbarkeit des einzelnen Tests zu verschlechtern.
+- Nach Aenderungen an gemeinsamen flz_shared-Bausteinen mindestens die betroffenen BRStunden-Smoke-/Contract-Tests laufen lassen.
+- Gemeinsame Test-Harness-Helper aus dem Parent (`test-harness/`) nutzen, wenn dadurch echte Setup-Duplizierung verschwindet, ohne die Lesbarkeit des einzelnen Tests zu verschlechtern.
 - Bei Controller-, DI-, Migrations-, Background-Job- oder Nextcloud-Container-Aenderungen zusaetzlich gezielte DDEV-/`occ`-Checks ausfuehren.
 
 Wichtige lokale Pruefungen:
@@ -197,6 +197,9 @@ keinen bereits betriebenen Bestand mit zu erhaltendem Upgradepfad. STAGING
 ist eine wegwerfbare Entwicklungs- und Integrationsumgebung und darf im
 konkret beauftragten Reinstall vollständig neu aufgebaut werden. Wenige
 externe Testnutzer ändern diese Einordnung nicht.
+Klarstellung (2026-12-19): „Kein PROD" bezieht sich auf die Entwicklungsphase
+dieses Workspaces. Davon unberührt sind freigegebene Store-Apps, die gemäß
+ADR 0005 Production sind und produktive Instanzen betreiben.
 
 Vor einer Datenmigration, Legacy-Unterstützung, Compatibility Layer,
 Deprecated API, Dual-Read/Dual-Write, einem Altschema-Fallback, Übergangsformat

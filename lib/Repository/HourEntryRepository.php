@@ -138,6 +138,14 @@ class HourEntryRepository {
         }
     }
 
+    /** Löscht alle Einträge eines Users (z. B. Demo-Cleanup); @return Anzahl betroffener Zeilen */
+    public function deleteAllForUser(string $userId): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->delete(self::TABLE)
+            ->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
+        return $qb->executeStatement();
+    }
+
     public function deleteForUserMonth(string $userId, int $year, int $month): void {
         $qb = $this->db->getQueryBuilder();
         $qb->delete(self::TABLE)

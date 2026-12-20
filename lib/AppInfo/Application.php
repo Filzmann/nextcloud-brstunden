@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\BrStunden\AppInfo;
 
+use OCA\BrStunden\Listener\DemoContentStateChangedListener;
 use OCA\BrStunden\Listener\StandaloneNavigationListener;
 use OCA\BrStunden\Privacy\BrStundenPrivacyProviderListener;
 use OCA\BrStunden\Privacy\BrStundenProcessingMetadataProviderListener;
@@ -14,6 +15,7 @@ use OCA\BrStunden\Service\BrRoleGroupFallbackInterface;
 use OCA\BrStunden\Service\FlzOrganizationBrRoleFallback;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterPersonalDataProvidersEvent;
 use OCA\FlzDataProtection\PublicApi\V1\RegisterProcessingMetadataProvidersEvent;
+use OCA\BrStunden\Vendor\Filzmann\Shared\Event\DemoContentStateChangedEvent;
 use OCA\FlzPermissionMatrix\PublicApi\V1\RegisterPermissionProvidersEvent;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
@@ -37,6 +39,8 @@ class Application extends App implements IBootstrap {
         $context->registerEventListener(RegisterProcessingMetadataProvidersEvent::class, BrStundenProcessingMetadataProviderListener::class);
         $context->registerEventListener(RegisterPermissionProvidersEvent::class, BrStundenPermissionProviderListener::class);
         $context->registerEventListener(LoadAdditionalEntriesEvent::class, StandaloneNavigationListener::class);
+        // Gemeinsamer Demo-Content-Vertrag V1 (DC-01): zentraler Aktiv-/Deaktivierungs-Status wird app-eigen abgebildet.
+        $context->registerEventListener(DemoContentStateChangedEvent::class, DemoContentStateChangedListener::class);
         $context->registerServiceAlias(BrStundenPermissionSourceInterface::class, NextcloudBrStundenPermissionSource::class);
         $context->registerServiceAlias(BrRoleGroupFallbackInterface::class, FlzOrganizationBrRoleFallback::class);
     }
