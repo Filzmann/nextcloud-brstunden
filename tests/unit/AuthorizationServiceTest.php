@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 namespace OCP {
+    interface IL10N { public function t(string $text, array $parameters = []): string; }
+
     interface IGroupManager { public function isInGroup($uid, $gid); }
     interface IUser { public function getUID(); }
     interface IUserSession { public function getUser(); }
@@ -64,6 +66,31 @@ namespace {
     }
     assertSameValue(true, $denied, 'A manipulated foreign target outside the canonical member group must be rejected.');
     assertSameValue($before, $groups->memberships, 'A rejected authorization check must have no side effects.');
+
+    $l10n = new class implements \OCP\IL10N
+    {
+        public function t(string $text, array $parameters = []): string
+        {
+            return $text;
+        }
+    };
+    $target = static fn(string $uid) => new class($uid) implements \OCP\IUser
+    {
+        public function __construct(private string $uid) {}
+        public function getUID(): string
+        {
+            return $this->uid;
+        }
+    };
+    $preview = new \OCA\BrStunden\Service\SuiteViewProvider($authorization, $l10n);
+    assertSameValue(false, $preview->view($target('outsider'), true)['visible'], 'Kein Menüeintrag für Nichtmitglieder.');
+    assertSameValue([], $preview->view($target('actor'), false)['sections'], 'Keine Details im Menü.');
+    $memberView = $preview->view($target('target'), true);
+    assertSameValue(['BR-Stunden', 'Einstellungen'], array_column($memberView['sections'], 'label'), 'Mitglied erhält die beiden Tabs.');
+    assertSameValue(false, in_array('Erinnerungen', $memberView['sections'][0]['controls'], true), 'Die Rolle des aktiven Vorsitzes darf nicht übertragen werden.');
+    assertSameValue(true, in_array('Erinnerungen', $preview->view($user, true)['sections'][0]['controls'], true), 'Vorsitz sieht Erinnerungen.');
+    assertSameValue($user, $session->getUser(), 'Kein Kontowechsel.');
+    assertSameValue($before, $groups->memberships, 'Die Vorschau verändert keine Mitgliedschaften.');
 
     $groups->memberships['actor'] = [];
     assertSameValue(false, $authorization->can(CapabilitySettingsService::OVERVIEW_READ), 'Removing canonical membership must revoke access immediately.');

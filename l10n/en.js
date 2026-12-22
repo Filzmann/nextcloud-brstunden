@@ -1,6 +1,7 @@
 OC.L10N.register(
     "brstunden",
     {
+  "Erinnerungen": "Reminders",
   "BR-Stunden erfassen, DSGVO-konform, self-hosted auf Ihrem eigenen Nextcloud-Server":"Record BR hours, GDPR-compliant, self-hosted on your own Nextcloud server",
   "Filzmann BR-Stunden":"Filzmann BR hours",
   "Ordne die sechs Fachberechtigungen ausschließlich den kanonischen BR-Rollen zu. Die Berechtigungsmatrix zeigt Berechtigungen als Zeilen und BR-Rollen als Spalten. Die aktuellen Gruppen-IDs stammen zur Laufzeit aus dem BR-Rollenvertrag der Berechtigungsmatrix (flz_permission_matrix V1) und werden hier nicht als Freitext gespeichert.":"Assign the six business permissions exclusively to the canonical BR roles. The permission matrix shows permissions as rows and BR roles as columns. The current group IDs are read at runtime from the BR role contract of the permission matrix (flz_permission_matrix V1) and are not stored here as free text.",

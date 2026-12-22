@@ -1,6 +1,9 @@
 OC.L10N.register(
     "brstunden",
     {
+  "Erinnerungen": "Erinnerungen",
+  "Einstellungen": "Einstellungen",
+  "Meine Adresse": "Meine Adresse",
   " BR-Arbeit und ": " BR-Arbeit und ",
   " Fortbildung": " Fortbildung",
   " Stunden": " Stunden",

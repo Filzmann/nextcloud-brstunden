@@ -21,8 +21,13 @@ class AuthorizationService {
         if (!$user instanceof IUser) throw new DomainException('Bitte anmelden.');
         return $user->getUID();
     }
-    public function can(string $capability): bool {
-        $uid = $this->currentUserId();
+    public function can(string $capability): bool
+    {
+        return $this->canFor($this->currentUserId(), $capability);
+    }
+
+    private function canFor(string $uid, string $capability): bool
+    {
         foreach ($this->settings->rolesFor($capability) as $role) {
             // Die Rolle Vorsitz umfasst die Stellvertretung (Stv. wird wie Vorsitz gewertet).
             foreach ($this->groups->groupIdsForRole($role) as $groupId) {
@@ -49,9 +54,19 @@ class AuthorizationService {
         $this->assertCan($actorUid === $targetUid ? CapabilitySettingsService::PAYROLL_EXPORT_OWN : CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN);
     }
     /** @return array<string,bool> */
-    public function currentPermissions(): array {
+    public function currentPermissions(): array
+    {
+        return $this->permissionsFor($this->currentUserId());
+    }
+
+    /** @return array<string,bool> */
+    public function permissionsFor(string $uid): array
+    {
         $result = [];
-        foreach (array_keys(CapabilitySettingsService::CONFIG_KEYS) as $capability) $result[$capability] = $this->can($capability);
+        foreach (array_keys(CapabilitySettingsService::CONFIG_KEYS) as $capability)
+        {
+            $result[$capability] = $this->canFor($uid, $capability);
+        }
         return $result;
     }
     private function assertTargetIsMember(string $targetUid): void {
