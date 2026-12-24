@@ -355,5 +355,10 @@ OC.L10N.register(
     "Das Demo-Pack konnte nicht installiert werden.": "The demo pack could not be installed.",
     "Das Demo-Pack konnte nicht entfernt werden.": "The demo pack could not be removed."
 },
-    {"pluralForm":"nplurals=2; plural=(n != 1);"}
+    {"pluralForm":"nplurals=2; plural=(n != 1);"    "Die BR-Mitgliedergruppe ist nicht konfiguriert.": "The works council member group is not configured.",
+    "Gruppe fehlt in Nextcloud – wird beim Speichern neu angelegt": "Group missing in Nextcloud – will be created on save",
+    "Der Neuanlage-Vorschlag für eine BR-Rolle ist kein gültiger Gruppenname.": "The creation proposal for a works council role is not a valid group name.",
+    "Zum Adminbereich": "Go to the admin area",
+    "Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; fehlende Gruppen können hier beim Speichern neu angelegt werden. BR-Stunden ändert keine Mitgliedschaften.": "Assign an existing Nextcloud group to each works council role. Without a local assignment, BR-Stunden uses the works council identity groups from the organization definition (flz_organization V1) where configured; a local assignment takes precedence. The permission matrix (flz_permission_matrix) is optional and only displays rights. Groups are maintained in Nextcloud user management; missing groups can be created here on save. BR-Stunden does not change memberships.",
+}
 )

@@ -68,6 +68,23 @@
             }
         }
 
+        showWithLink(text, href, linkLabel, type = 'info') {
+            const element = this.element();
+            if (!element) {
+                return;
+            }
+            element.textContent = '';
+            element.appendChild(document.createTextNode(String(text || '') + ' '));
+            const link = document.createElement('a');
+            link.href = String(href || '');
+            link.textContent = String(linkLabel || href || '');
+            element.appendChild(link);
+            element.hidden = false;
+            if (this.baseClass !== '') {
+                element.className = this.typeClassPrefix ? this.baseClass + ' ' + this.typeClassPrefix + type : this.baseClass;
+            }
+        }
+
         info(message) { this.show(message, 'info'); }
         success(message) { this.show(message, 'success'); }
         warning(message) { this.show(message, 'warning'); }

@@ -28,6 +28,7 @@ namespace {
     final class BrGroupsTestGroupManager implements IGroupManager {
         public function __construct(public array $existing = ['BR-Mitglieder', 'BR-Vorsitz', 'BR-Stellvertretung', 'Org-Mitglieder', 'Org-Vorsitz', 'Org-Stellvertretung']) {}
         public function groupExists(string $gid): bool { return in_array($gid, $this->existing, true); }
+        public function createGroup(string $gid): void { if (!in_array($gid, $this->existing, true)) { $this->existing[] = $gid; } }
     }
     final class BrGroupsTestFallback implements BrRoleGroupFallbackInterface {
         public function __construct(public array $state) {}
@@ -169,6 +170,14 @@ namespace {
     assertSameValue('BR-Vorsitz', $reconfigService->groupIdForRole(BrGroupsService::ROLE_CHAIR), 'Initial configuration must resolve.');
     $reconfigService->configure(['member' => 'BR-Mitglieder', 'chair' => 'Org-Vorsitz', 'deputy' => 'BR-Stellvertretung']);
     assertSameValue('Org-Vorsitz', $reconfigService->groupIdForRole(BrGroupsService::ROLE_CHAIR), 'Reconfiguration must be reflected on the same instance.');
+
+    // 10. Neuanlage-Vorschlag "new:<name>": erst configure() legt die Gruppe an.
+    $newGroups = new BrGroupsTestGroupManager();
+    $newConfig = new BrGroupsTestConfig();
+    $newService = new BrGroupsService($newConfig, $newGroups, new BrGroupsTestFallback($unavailable));
+    $newService->configure(['member' => 'new:BR-Mitglieder-Neu', 'chair' => 'BR-Vorsitz', 'deputy' => 'BR-Stellvertretung']);
+    assertSameValue(true, in_array('BR-Mitglieder-Neu', $newGroups->existing, true), 'configure() mit new: muss die Gruppe beim Speichern anlegen.');
+    assertSameValue('BR-Mitglieder-Neu', $newService->groupIdForRole(BrGroupsService::ROLE_MEMBER), 'Die neu angelegte Gruppe muss aufloesen.');
 
     echo "BrGroupsService tests passed\n";
 }

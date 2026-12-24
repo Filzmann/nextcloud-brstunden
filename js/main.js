@@ -26,6 +26,15 @@
     }
 
     function errorNotice(error, fallback) {
+        const code = error && error.data && typeof error.data.code === 'string' ? error.data.code : null;
+        if (code === 'BR_GROUPS_NOT_CONFIGURED') {
+            const message = (error && error.message) ? error.message : fallback;
+            const adminUrl = (window.OC && typeof window.OC.generateUrl === 'function')
+                ? window.OC.generateUrl('/settings/admin/brstunden')
+                : '/settings/admin/brstunden';
+            noticeBox.showWithLink(message, adminUrl, translate('brstunden', 'Zum Adminbereich'), 'error');
+            return;
+        }
         noticeBox.error(error, fallback);
     }
 

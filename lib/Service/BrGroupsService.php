@@ -8,6 +8,7 @@ use DomainException;
 use InvalidArgumentException;
 use JsonException;
 use OCA\BrStunden\AppInfo\Application;
+use OCA\BrStunden\Exception\BrGroupsNotConfiguredException;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
@@ -100,7 +101,7 @@ class BrGroupsService {
 
     public function memberGroupName(): string {
         $groupId = $this->groupIdForRole(self::ROLE_MEMBER);
-        if ($groupId === null) throw new DomainException($this->t('Die BR-Mitgliedergruppe ist nicht konfiguriert. Bitte im Adminbereich vorhandene Gruppen den BR-Rollen zuordnen.'));
+        if ($groupId === null) throw new BrGroupsNotConfiguredException($this->t('Die BR-Mitgliedergruppe ist nicht konfiguriert.'));
         return $groupId;
     }
 
@@ -113,11 +114,26 @@ class BrGroupsService {
     public function configure(array $groups): void {
         $normalized = [];
         foreach (self::ROLES as $role) {
-            $groupId = $groups[$role] ?? null;
-            if (!is_string($groupId) || !$this->isValidGroupId($groupId) || !$this->groupManager->groupExists($groupId)) {
+            $raw = $groups[$role] ?? null;
+            if (!is_string($raw) || !$this->isValidGroupId($raw)) {
                 throw new InvalidArgumentException($this->t('Bitte für jede BR-Rolle eine vorhandene Nextcloud-Gruppe auswählen.'));
             }
-            $normalized[$role] = $groupId;
+            // Neuanlage-Vorschlag "new:<name>": erst beim expliziten Speichern anlegen.
+            if (str_starts_with($raw, 'new:')) {
+                $name = substr($raw, 4);
+                if (!$this->isValidGroupId($name)) {
+                    throw new InvalidArgumentException($this->t('Der Neuanlage-Vorschlag für eine BR-Rolle ist kein gültiger Gruppenname.'));
+                }
+                if (!$this->groupManager->groupExists($name)) {
+                    $this->groupManager->createGroup($name);
+                }
+                $normalized[$role] = $name;
+                continue;
+            }
+            if (!$this->groupManager->groupExists($raw)) {
+                throw new InvalidArgumentException($this->t('Bitte für jede BR-Rolle eine vorhandene Nextcloud-Gruppe auswählen.'));
+            }
+            $normalized[$role] = $raw;
         }
         if (count($groups) !== count(self::ROLES) || count(array_unique($normalized)) !== count($normalized)) {
             throw new InvalidArgumentException($this->t('Die BR-Rollen-Gruppen müssen paarweise verschieden sein.'));
