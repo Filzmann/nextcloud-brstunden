@@ -28,11 +28,13 @@ $permissionRoles = [
 $capabilities = [
     'hours.overview.read-own' => ['Eigene Zeile sehen', 'Zeigt die eigene Zeile in der Jahresübersicht.'],
     'hours.overview.read' => ['Fremde Zeilen sehen', 'Zeigt die Zeilen aller anderen BR-Mitglieder in der Jahresübersicht.'],
-    'hours.entry.manage-own' => ['Eigene Stunden verwalten', 'Erlaubt das Anlegen, Ändern und Löschen eigener Monatswerte.'],
+    'hours.entry.manage-own' => ['Eigene Stunden anlegen/ändern', 'Erlaubt das Anlegen und Ändern eigener Monatswerte.'],
+    'hours.entry.delete-own' => ['Eigene Stunden löschen', 'Erlaubt das Löschen eigener Monatswerte.'],
+    'hours.entry.delete-foreign' => ['Fremde Stunden löschen', 'Erlaubt das Löschen von Monatswerten anderer BR-Mitglieder; standardmäßig deaktiviert.'],
     'hours.payroll.export-own' => ['Eigene Abrechnung exportieren', 'Erzeugt die eigene monatliche PDF-Abrechnung.'],
     'hours.payroll.export-foreign' => ['Fremde Abrechnung exportieren', 'Erzeugt eine PDF-Abrechnung für ein anderes BR-Mitglied.'],
     'hours.reminders.read' => ['Reminder-Vorschau lesen', 'Zeigt fehlende Monate und den aktuellen Mailstatus.'],
-    'hours.entry.manage-foreign' => ['Fremde Stunden korrigieren', 'Erlaubt Änderungen und Löschungen bei anderen BR-Mitgliedern; standardmäßig deaktiviert.'],
+    'hours.entry.manage-foreign' => ['Fremde Stunden korrigieren', 'Erlaubt Änderungen bei anderen BR-Mitgliedern; standardmäßig deaktiviert.'],
 ];
 $documentState = is_array($_['documentState'] ?? null) ? $_['documentState'] : [];
 $approvedDocument = is_array($documentState['approved'] ?? null) ? $documentState['approved'] : [];
