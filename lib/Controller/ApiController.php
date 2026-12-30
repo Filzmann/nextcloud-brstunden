@@ -6,6 +6,7 @@ namespace OCA\BrStunden\Controller;
 
 use OCA\BrStunden\AppInfo\Application;
 use OCA\BrStunden\Service\BrMemberService;
+use OCA\BrStunden\Exception\BrGroupsNotConfiguredException;
 use OCA\BrStunden\Service\AuthorizationService;
 use OCA\BrStunden\Service\CapabilitySettingsService;
 use OCA\BrStunden\Service\BrStundenLogger;
@@ -110,7 +111,11 @@ class ApiController extends Controller {
         } catch (\InvalidArgumentException $e) {
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
         } catch (\DomainException $e) {
-            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_FORBIDDEN);
+            $payload = ['ok' => false, 'message' => $this->t($e->getMessage())];
+            if ($e instanceof BrGroupsNotConfiguredException) {
+                $payload['code'] = BrGroupsNotConfiguredException::CODE;
+            }
+            return new DataResponse($payload, Http::STATUS_FORBIDDEN);
         } catch (\Throwable $e) {
             $this->logger->error('payroll_pdf', $e, ['year' => $year, 'month' => $month]);
 
@@ -146,7 +151,11 @@ class ApiController extends Controller {
         } catch (\InvalidArgumentException $e) {
             return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
         } catch (\DomainException $e) {
-            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_FORBIDDEN);
+            $payload = ['ok' => false, 'message' => $this->t($e->getMessage())];
+            if ($e instanceof BrGroupsNotConfiguredException) {
+                $payload['code'] = BrGroupsNotConfiguredException::CODE;
+            }
+            return new DataResponse($payload, Http::STATUS_FORBIDDEN);
         } catch (\Throwable $e) {
             $this->logger->error('payroll_pdf_signed', $e, ['year' => $year, 'month' => $month]);
 
@@ -168,7 +177,11 @@ class ApiController extends Controller {
 
             return new DataResponse(['ok' => true, 'address' => $saved['address'], 'place' => $saved['place']]);
         } catch (\DomainException $e) {
-            return new DataResponse(['ok' => false, 'message' => $this->t($e->getMessage())], Http::STATUS_BAD_REQUEST);
+            $payload = ['ok' => false, 'message' => $this->t($e->getMessage())];
+            if ($e instanceof BrGroupsNotConfiguredException) {
+                $payload['code'] = BrGroupsNotConfiguredException::CODE;
+            }
+            return new DataResponse($payload, Http::STATUS_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->logger->error('save_address', $e);
 

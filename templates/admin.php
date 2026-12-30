@@ -76,7 +76,7 @@ $anchorDefaults = [
 ?>
 <section id="brstunden-role-admin" class="section brs-admin" aria-labelledby="brstunden-role-heading">
     <h2 id="brstunden-role-heading"><?php p($l->t('BR-Stunden: BR-Rollen-Gruppen')); ?></h2>
-    <p><?php p($l->t('Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; BR-Stunden legt keine Gruppen an und ändert keine Mitgliedschaften.')); ?></p>
+    <p><?php p($l->t('Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; fehlende Gruppen können hier beim Speichern neu angelegt werden. BR-Stunden ändert keine Mitgliedschaften.')); ?></p>
     <?php if (($source['status'] ?? '') === 'VALID' && ($source['source'] ?? '') === 'flz_organization'): ?>
         <p role="status"><?php p($l->t('Die BR-Rollen-Gruppen werden aktuell aus der Organisationsdefinition (flz_organization V1) übernommen. Speichern Sie dieses Formular, um die Gruppen app-lokal zu hinterlegen und die Übernahme zu überschreiben.')); ?></p>
     <?php endif; ?>
@@ -89,7 +89,7 @@ $anchorDefaults = [
             <select id="brstunden-role-member" name="role_member" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
-                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ($preselect('member', (string)$option['groupId'])): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                    <option value="<?php p(empty($option['exists']) ? 'new:' . (string)$option['groupId'] : (string)$option['groupId']); ?>"<?php if ($preselect('member', (string)$option['groupId'])): ?> selected<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud – wird beim Speichern neu angelegt')); ?>)<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -97,7 +97,7 @@ $anchorDefaults = [
             <select id="brstunden-role-chair" name="role_chair" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
-                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ($preselect('chair', (string)$option['groupId'])): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                    <option value="<?php p(empty($option['exists']) ? 'new:' . (string)$option['groupId'] : (string)$option['groupId']); ?>"<?php if ($preselect('chair', (string)$option['groupId'])): ?> selected<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud – wird beim Speichern neu angelegt')); ?>)<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -105,7 +105,7 @@ $anchorDefaults = [
             <select id="brstunden-role-deputy" name="role_deputy" required>
                 <option value=""><?php p($l->t('Bitte Gruppe wählen …')); ?></option>
                 <?php foreach (($groupOptions ?? []) as $option): ?>
-                    <option value="<?php p((string)$option['groupId']); ?>"<?php if ($preselect('deputy', (string)$option['groupId'])): ?> selected<?php endif; ?><?php if (empty($option['exists'])): ?> disabled<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud')); ?>)<?php endif; ?></option>
+                    <option value="<?php p(empty($option['exists']) ? 'new:' . (string)$option['groupId'] : (string)$option['groupId']); ?>"<?php if ($preselect('deputy', (string)$option['groupId'])): ?> selected<?php endif; ?>><?php p((string)$option['label']); ?><?php if (empty($option['exists'])): ?> (<?php p($l->t('Gruppe fehlt in Nextcloud – wird beim Speichern neu angelegt')); ?>)<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>

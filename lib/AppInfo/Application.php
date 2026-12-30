@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\BrStunden\AppInfo;
 
+use OCA\BrStunden\Listener\SuiteViewListener;
+use OCA\OrgSuite\PublicApi\V1\RegisterSuiteViewProvidersEvent;
 use OCA\BrStunden\Listener\DemoContentStateChangedListener;
 use OCA\BrStunden\Listener\StandaloneNavigationListener;
 use OCA\BrStunden\Privacy\BrStundenPrivacyProviderListener;
@@ -32,6 +34,7 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
+        $context->registerEventListener(RegisterSuiteViewProvidersEvent::class, SuiteViewListener::class);
         $context->registerCapability(\OCA\BrStunden\Capability\ProductFamilyCapability::class);
         // Optionale Provider-Verträge: Event-Klassen werden nur als String
         // registriert; ohne die jeweilige Kategorie-B-App feuert das Event nie.

@@ -30,6 +30,9 @@
         const editable = Boolean(isCurrentUser
             ? permissions['hours.entry.manage-own']
             : permissions['hours.entry.manage-foreign']) && month.number <= Number(overview.editableUntilMonth || 0);
+        const deletable = Boolean(isCurrentUser
+            ? permissions['hours.entry.delete-own']
+            : permissions['hours.entry.delete-foreign']);
         const exportable = Boolean(entry && (isCurrentUser
             ? permissions['hours.payroll.export-own']
             : permissions['hours.payroll.export-foreign']));
@@ -64,6 +67,7 @@
                         data-user-id="${format.esc(row.member.uid)}"
                         data-exists="${entry ? '1' : '0'}"
                         data-can-edit="${editable ? '1' : '0'}"
+                        data-can-delete="${deletable ? '1' : '0'}"
                         data-can-export="${exportable ? '1' : '0'}"
                         data-br-hours="${entry ? format.esc(entry.brHours ?? entry.hours) : ''}"
                         data-released-hours="${format.esc(entry?.releasedHours ?? '')}"

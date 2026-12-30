@@ -50,8 +50,17 @@
       "Serverseitig geprüfte BR-Mitgliedschaft und Fachberechtigung",
       "Freigestellter Anteil in der Jahresantwort nur mit Recht zur Fremdkorrektur"
      ]
-    }
-   ],
+    },
+      {
+       "category": "OrgSuite für Navigation und berechtigte Kontovorschau",
+       "allowed_disclosures": [
+        "Nur Sichtbarkeit, Prüfumfang und statische Bezeichnungen sichtbarer Bereiche und Bedienelemente"
+       ],
+       "conditions": [
+        "OrgSuite prüft den Zugriff gemäß orgsuite/suite_access_preview. Die App prüft für das Zielkonto: Mitgliedschaft und Rechte für die Stundenverwaltung."
+       ]
+      }
+     ],
    "data_sources": [
     "Eingaben der betroffenen oder berechtigt bearbeitenden Person",
     "Serverseitig gebundene Nextcloud-Session und BR-Mitgliedschaft",
@@ -119,7 +128,8 @@
     "Serverseitige BR-Mitgliedschafts- und Fachberechtigungsprüfung",
     "Subjectgebundene Art.-15-Ausgabe",
     "Neutralisierung fremder Bearbeitungsreferenzen",
-    "Plausibilitätsprüfung monatlicher Stundenwerte"
+    "Plausibilitätsprüfung monatlicher Stundenwerte",
+    "Die Sichtprüfung für orgsuite/suite_access_preview verarbeitet die Zielkennung nur während der Anfrage. Sie gibt keine Fachdaten aus, wechselt keine Sitzung und führt keine Fachaktion aus."
    ],
    "systems": [
     "Nextcloud",

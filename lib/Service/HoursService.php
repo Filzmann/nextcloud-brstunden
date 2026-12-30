@@ -90,7 +90,7 @@ class HoursService {
         $this->assertNotFutureMonth($year, $month);
 
         $uid = trim((string)($userId ?? $this->members->currentUserId()));
-        $this->authorization->assertCanManageEntryFor($uid);
+        $this->authorization->assertCanDeleteEntryFor($uid);
         $this->entries->delete($uid, $year, $month);
 
         return $this->buildYearOverview($year, ...$this->overviewVisibility());

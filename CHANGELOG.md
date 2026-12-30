@@ -1,6 +1,12 @@
 # Changelog
 
+## 0.5.3 (2026-12-29)
+
+- Graduelle Berechtigungen auch in der Laufzeit wirksam (2026-12-29, Simon): `hours.entry.delete-own` und `hours.entry.delete-foreign` sind eigene Runtime-Capabilities mit eigenen AppConfig-Schlüsseln und Admin-Labels. `HoursService::deleteEntry()` prüft `AuthorizationService::assertCanDeleteEntryFor()` statt des Verwaltungsrechts; die UI deaktiviert den Löschen-Button unabhängig vom Bearbeiten (`data-can-delete` in der Übersicht). Migration `Version000005Date202612300001` kopiert die bisherige Zuordnung additiv und idempotent in die neuen Schlüssel (Versions-Bump 0.5.2 → 0.5.3, damit `occ upgrade` läuft). PermissionProvider nutzt die echten Capability-Schlüssel. Tests: PermissionProviderTest (9 Zeilen mit echten Schlüsseln), AuthorizationServiceTest (delete-own/delete-foreign positiv+negativ), HoursServiceTest (Löschpfad über Delete-Autorisierung), main-workflow-smoke (Löschen unabhängig vom Bearbeiten); PHP-/JS-Suiten grün, L10nCatalogContractTest OK.
+
 ## 0.5.0 (2026-12-16)
+
+- - Graduelle Berechtigungen (2026-12-29, Simon): Die Eintrags-Capabilities werden in der Matrix pro Operation getrennt projiziert — `hours.entry.manage-own` als `.write` (anlegen/ändern) und `.delete` (löschen), ebenso `hours.entry.manage-foreign`. Die Runtime-Capability und ihre Rollenzuordnung bleiben unverändert; beide Zeilen folgen derselben Zuordnung. 6 neue l10n-Schlüssel. Tests: PermissionProviderTest (9 granulare Zeilen), PHP-/JS-Suiten grün.
 
 - Eigenes PDF-Formular im Admin: Upload (max. 5 MiB, persistent im Entwurf), Eintragsstellen per Rahmen markieren und einem Feld zuordnen (keine Pflichtfelder), Markierungen verschieben und in der Größe ändern, Schriftart/Schriftgröße über die Menüspalte rechts vom Dokument, Beispieltexte in den Rahmen. Freigabe erst nach „Entwurf freigeben“ wirksam.
 - PDF-Export: Marker-Werte und grafische Unterschrift (Datei oder Touch-Zeichnung, wird nicht auf dem Server gespeichert) werden an den markierten Stellen eingestempelt; Overlay-Stream mit eigenem Grafikzustand (sichtbar auch bei weißer Füllfarbe des Original-Streams).
@@ -10,6 +16,8 @@
 - Tab „Einstellungen“ in der App; Bereich „Meine Adresse“ dort gebündelt.
 
 ## Unreleased
+
+- FR-02 Teil 4 (2026-12-20): Öffentlicher V1-Handshake vollständig — neue `lib/PublicApi/V1/Contract.php` (APP_ID/VERSION `1.0`/`supports()`), `ProductFamilyCapability` deklariert additiv `version = Contract::VERSION`; bestehende Vertragskonstanten (`CONTRACT_VERSION`) an `Contract::VERSION` gekoppelt. Test: `tests/Contract/ProductFamilyCapabilityV1ContractTest.php` (Handshake, Version im Payload, exakte V1-Schlüsselmenge); PHP-Suite grün.
 
 - Berechtigungen der Jahresübersicht positiv formuliert statt negativem Fallback: neue Berechtigung `hours.overview.read-own` („Eigene Zeile sehen“, Default: alle BR-Mitglieder) und `hours.overview.read` umbenannt zu „Fremde Zeilen sehen“ (Default: Vorsitz inkl. Stellvertretung). `yearOverview()` sowie die Antworten nach Speichern/Löschen liefern bei „Fremde Zeilen sehen“ alle Zeilen, bei nur „Eigene Zeile sehen“ nur die eigene (`ownRowOnly`), ohne beide Rechte keine Zeilen. Admin-Matrix, PermissionProvider, Handbuch und Architektur-Doku angepasst; DDEV-Config unverändert gültig (`permission_roles_overview_read=["chair"]`, `read-own` über Default [member]).
 - BR-Rollen-Gruppen im Admin: vorhandene passende Gruppen werden über den kanonischen `BrRoleGroupDetector` (flz_shared 0.6.0) erkannt und in den Auswahlfeldern vorausgewählt (app-lokale Konfiguration hat weiterhin Vorrang). Vendor-Bundle auf 0.6.0 aktualisiert.

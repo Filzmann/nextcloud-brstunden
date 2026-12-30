@@ -46,11 +46,13 @@ namespace {
         'hours.overview.read-own',
         'hours.overview.read',
         'hours.entry.manage-own',
+        'hours.entry.delete-own',
         'hours.payroll.export-own',
         'hours.payroll.export-foreign',
         'hours.reminders.read',
         'hours.entry.manage-foreign',
-    ], array_keys($byPermission), 'All seven distinct BR-Stunden capabilities must be inventoried.');
+        'hours.entry.delete-foreign',
+    ], array_keys($byPermission), 'Neun granulare Zeilen: Bearbeiten und Löschen sind eigene Runtime-Capabilities.');
     assertSameValue('all', $byPermission['hours.overview.read-own']->condition->operator, 'Die eigene Zeile benötigt Mitgliedschaft UND Selbstbezug.');
     assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.overview.read-own']->condition->children), 'Die eigene Zeile muss an die Mitgliedergruppe gebunden sein.');
     assertSameValue('br-members', $byPermission['hours.overview.read-own']->condition->children[0]->groupId, 'Die eigene Zeile muss standardmäßig an alle Mitglieder gebunden sein.');
@@ -63,6 +65,10 @@ namespace {
     assertSameValue(['br-chair', 'br-deputy'], array_map(static fn($condition): ?string => $condition->groupId, $byPermission['hours.payroll.export-foreign']->condition->children), 'A chair assignment must cover the chair and deputy groups because deputy is treated as chair.');
     assertSameValue('deny', $byPermission['hours.entry.manage-foreign']->effect, 'BS5 must be explicitly inactive by default.');
     assertSameValue('authenticated', $byPermission['hours.entry.manage-foreign']->condition->operator, 'Inactive BS5 must not invent a group grant.');
+    assertSameValue('allow', $byPermission['hours.entry.manage-own']->effect, 'Eigene Einträge anlegen/ändern bleibt aktiv.');
+    assertSameValue('allow', $byPermission['hours.entry.delete-own']->effect, 'Eigene Einträge löschen folgt derselben Capability-Zuordnung wie anlegen/ändern.');
+    assertSameValue('all', $byPermission['hours.entry.delete-own']->condition->operator, 'Auch die Lösch-Zeile benötigt Mitgliedschaft UND Selbstbezug.');
+    assertSameValue('deny', $byPermission['hours.entry.delete-foreign']->effect, 'Fremde Einträge löschen bleibt wie die Capability deaktiviert.');
     foreach ($rules as $rule) {
         if ($rule->condition->operator === 'nextcloud-admin') throw new RuntimeException('Der Provider darf keinen im Access-Service nicht vorhandenen Admin-Bypass behaupten.');
     }
