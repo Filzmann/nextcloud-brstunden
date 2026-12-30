@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54
+class ComposerStaticInitBrStundenFlzSharedd8a82862183f98f6
 {
     public static $prefixLengthsPsr4 = array (
         'O' => 
@@ -27,15 +27,29 @@ class ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessChecker' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessChecker.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessController' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessController.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessDeniedException' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessDeniedException.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessHistoryViewerPolicy' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessHistoryViewerPolicy.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessManager' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessManager.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessManagerPolicy' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessManagerPolicy.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessRepositoryInterface' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessRepositoryInterface.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\AdminAccess\\TemporaryAdminAccessService' => __DIR__ . '/../..' . '/src/AdminAccess/TemporaryAdminAccessService.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Capacity\\V1\\CapacityQueryClient' => __DIR__ . '/../..' . '/src/Capacity/V1/CapacityQueryClient.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Controller\\ApiResponder' => __DIR__ . '/../..' . '/src/Controller/ApiResponder.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\DemoContent\\DemoContentPackInterface' => __DIR__ . '/../..' . '/src/DemoContent/DemoContentPackInterface.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Dpa\\V1\\DpaDMarkClient' => __DIR__ . '/../..' . '/src/Dpa/V1/DpaDMarkClient.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Event\\DemoContentStateChangedEvent' => __DIR__ . '/../..' . '/src/Event/DemoContentStateChangedEvent.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Html\\AllowlistHtmlSanitizer' => __DIR__ . '/../..' . '/src/Html/AllowlistHtmlSanitizer.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Model\\ModelApiTrait' => __DIR__ . '/../..' . '/src/Model/ModelApiTrait.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Organization\\V1\\OrganizationDefinitionSnapshot' => __DIR__ . '/../..' . '/src/Organization/V1/OrganizationDefinitionSnapshot.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Organization\\V1\\OrganizationSnapshotClient' => __DIR__ . '/../..' . '/src/Organization/V1/OrganizationSnapshotClient.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Organization\\V1\\TeamGroupCodec' => __DIR__ . '/../..' . '/src/Organization/V1/TeamGroupCodec.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\Contract' => __DIR__ . '/../..' . '/src/Permission/V1/Contract.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\GroupPermissionLine' => __DIR__ . '/../..' . '/src/Permission/V1/GroupPermissionLine.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\GroupPermissionModel' => __DIR__ . '/../..' . '/src/Permission/V1/GroupPermissionModel.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\GroupPermissionModelProvider' => __DIR__ . '/../..' . '/src/Permission/V1/GroupPermissionModelProvider.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\PermissionOperation' => __DIR__ . '/../..' . '/src/Permission/V1/PermissionOperation.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\PermissionScope' => __DIR__ . '/../..' . '/src/Permission/V1/PermissionScope.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\RegisterGroupPermissionModelsEvent' => __DIR__ . '/../..' . '/src/Permission/V1/RegisterGroupPermissionModelsEvent.php',
+        'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Permission\\V1\\StoredRoleList' => __DIR__ . '/../..' . '/src/Permission/V1/StoredRoleList.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\AppLogger' => __DIR__ . '/../..' . '/src/Service/AppLogger.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\BrRoleGroupDetector' => __DIR__ . '/../..' . '/src/Service/BrRoleGroupDetector.php',
         'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\Service\\DemoAccountProvisioningService' => __DIR__ . '/../..' . '/src/Service/DemoAccountProvisioningService.php',
@@ -48,9 +62,9 @@ class ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitBrStundenFlzSharedcbbb20910c4b6c54::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitBrStundenFlzSharedd8a82862183f98f6::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitBrStundenFlzSharedd8a82862183f98f6::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitBrStundenFlzSharedd8a82862183f98f6::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -97,6 +97,16 @@ global.OC = {
 require('../../js/shared/ui.js');
 require('../../js/modules/format.js');
 
+const statePermissions = {
+    'hours.entry.manage-own': true,
+    'hours.entry.delete-own': true,
+    'hours.entry.manage-foreign': false,
+    'hours.entry.delete-foreign': false,
+    'hours.payroll.export-own': true,
+    'hours.payroll.export-foreign': true,
+    'hours.reminders.read': true
+};
+
 class FakeHourRepository {
     constructor() {
         lastRepository = this;
@@ -117,13 +127,7 @@ class FakeHourRepository {
             currentYear: 2026,
             currentMonth: 2,
             years: [2026, 2025],
-            permissions: {
-                'hours.entry.manage-own': true,
-                'hours.entry.manage-foreign': false,
-                'hours.payroll.export-own': true,
-                'hours.payroll.export-foreign': true,
-                'hours.reminders.read': true
-            }
+            permissions: statePermissions
         };
     }
 
@@ -284,6 +288,7 @@ require('../../js/main.js');
         note: 'Mit Notiz',
         userId: 'alex',
         canEdit: '0',
+        canDelete: '0',
         canExport: '1'
     });
     elements.get('brs-overview').listeners.click({ target: entryButton });
@@ -304,11 +309,20 @@ require('../../js/main.js');
 
     const ownEntryButton = new FakeCellButton({
         year: '2026', month: '1', exists: '1', brHours: '2', fobiHours: '0.5', note: 'Mit Notiz',
-        userId: 'simon', canEdit: '1', canExport: '1'
+        userId: 'simon', canEdit: '1', canDelete: '1', canExport: '1'
     });
     elements.get('brs-overview').listeners.click({ target: ownEntryButton });
     assert.strictEqual(elements.get('brs-entry-hours').disabled, false);
     assert.strictEqual(elements.get('brs-entry-released-hours').disabled, false);
+    assert.strictEqual(elements.get('brs-delete-entry').disabled, false);
+
+    // Löschen ist eine eigene Berechtigung: ohne delete-own bleibt der Löschen-Button deaktiviert, Speichern nicht.
+    statePermissions['hours.entry.delete-own'] = false;
+    elements.get('brs-overview').listeners.click({ target: ownEntryButton });
+    assert.strictEqual(elements.get('brs-save-entry').disabled, false);
+    assert.strictEqual(elements.get('brs-delete-entry').disabled, true);
+    statePermissions['hours.entry.delete-own'] = true;
+    elements.get('brs-overview').listeners.click({ target: ownEntryButton });
     assert.strictEqual(elements.get('brs-delete-entry').disabled, false);
 
     assert.strictEqual(elements.get('brs-entry-released-hours').value, '');

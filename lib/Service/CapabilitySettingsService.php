@@ -13,6 +13,8 @@ class CapabilitySettingsService {
     public const OVERVIEW_READ_OWN = 'hours.overview.read-own';
     public const OVERVIEW_READ = 'hours.overview.read';
     public const ENTRY_MANAGE_OWN = 'hours.entry.manage-own';
+    public const ENTRY_DELETE_OWN = 'hours.entry.delete-own';
+    public const ENTRY_DELETE_FOREIGN = 'hours.entry.delete-foreign';
     public const PAYROLL_EXPORT_OWN = 'hours.payroll.export-own';
     public const PAYROLL_EXPORT_FOREIGN = 'hours.payroll.export-foreign';
     public const REMINDER_DASHBOARD = 'hours.reminders.read';
@@ -22,6 +24,8 @@ class CapabilitySettingsService {
         self::OVERVIEW_READ_OWN => 'permission_roles_overview_read_own',
         self::OVERVIEW_READ => 'permission_roles_overview_read',
         self::ENTRY_MANAGE_OWN => 'permission_roles_entry_manage_own',
+        self::ENTRY_DELETE_OWN => 'permission_roles_entry_delete_own',
+        self::ENTRY_DELETE_FOREIGN => 'permission_roles_entry_delete_foreign',
         self::PAYROLL_EXPORT_OWN => 'permission_roles_payroll_export_own',
         self::PAYROLL_EXPORT_FOREIGN => 'permission_roles_payroll_export_foreign',
         self::REMINDER_DASHBOARD => 'permission_roles_reminder_dashboard',
@@ -42,6 +46,8 @@ class CapabilitySettingsService {
         self::OVERVIEW_READ_OWN => [BrGroupsService::ROLE_MEMBER],
         self::OVERVIEW_READ => [BrGroupsService::ROLE_CHAIR],
         self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
+        self::ENTRY_DELETE_OWN => [BrGroupsService::ROLE_MEMBER],
+        self::ENTRY_DELETE_FOREIGN => [],
         self::PAYROLL_EXPORT_OWN => [BrGroupsService::ROLE_MEMBER],
         self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],
         self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR],

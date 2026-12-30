@@ -114,6 +114,11 @@ $authorization = new class extends AuthorizationService {
         $this->managedTargets[] = $targetUid;
         if ($this->deny) throw new \DomainException('denied');
     }
+    public array $deletedTargets = [];
+    public function assertCanDeleteEntryFor(string $targetUid): void {
+        $this->deletedTargets[] = $targetUid;
+        if ($this->deny) throw new \DomainException('denied');
+    }
 };
 
 $service = new HoursService($members, $entries, $calendar, $authorization);
@@ -161,6 +166,7 @@ assertThrows(
 
 $service->deleteEntry(2026, 7);
 assertSameValue(['userId' => 'simon', 'year' => 2026, 'month' => 7], $entries->deleted[0], 'Deletes should use the current user.');
+assertSameValue(['simon'], $authorization->deletedTargets, 'Deletes must pass the target through the delete authorization.');
 
 $result = $service->saveEntry(2026, 6, '2', '0', 'Korrektur', 'alex', '1');
 assertSameValue(60, $result['rows'][1]['months'][6]['releasedMinutes'] ?? null, 'Authorized corrections may edit the released part.');
@@ -171,7 +177,8 @@ assertSameValue(false, array_key_exists('releasedMinutes', $foreign), 'Foreign r
 assertSameValue(false, array_key_exists('releasedHours', $foreign), 'PDF export alone may not reveal the raw value.');
 assertSameValue('alex', $entries->saved[1]['userId'], 'An authorized foreign correction must target the selected member.');
 assertSameValue('simon', $entries->saved[1]['updatedByUid'], 'A foreign correction must retain the acting user.');
-assertSameValue(['simon', 'simon', 'simon', 'alex'], $authorization->managedTargets, 'Every own or foreign write must pass the target through authorization.');
+assertSameValue(['simon', 'simon', 'alex'], $authorization->managedTargets, 'Every own or foreign write must pass the target through authorization.');
+assertSameValue(['simon'], $authorization->deletedTargets, 'Every delete must pass the target through the delete authorization.');
 
 $result = $service->saveEntry(2026, 5, '2', '1', '', null, '1,25');
 $row = $result['rows'][0];

@@ -37,7 +37,7 @@ if (!str_contains($listenerSource, 'brstunden.page.index') || !str_contains($lis
 if (!str_contains($listenerSource, 'OCA\\BrStunden\\Vendor\\Filzmann\\Shared\\SuiteNavigation\\StandaloneNavigationListener')) throw new RuntimeException('Der StandaloneNavigationListener muss die Vendor-SuiteNavigation aus dem flz_shared-Bundle erweitern.');
 if (is_file($root . '/lib/Service/SuiteMenuGateway.php')) throw new RuntimeException('Der app-lokale SuiteMenuGateway muss durch den Vendor SuiteMenuReader ersetzt sein.');
 $lock = json_decode((string)file_get_contents($root . '/vendor/flz-shared/flz-shared.lock.json'), true);
-if (($lock['packages']['php']['version'] ?? null) !== '0.9.3') throw new RuntimeException('Das Vendor-Bundle muss flz_shared php-runtime 0.9.3 sein.');
+if (($lock['packages']['php']['version'] ?? null) !== '0.12.0') throw new RuntimeException('Das Vendor-Bundle muss flz_shared php-runtime 0.12.0 sein.');
 if (!class_exists(\OCA\BrStunden\Vendor\Filzmann\Shared\SuiteNavigation\SuiteMenuReader::class)) throw new RuntimeException('Der Vendor SuiteMenuReader muss über den Bundle-Autoloader ladbar sein.');
 
 echo "BRStunden suite navigation test passed\n";

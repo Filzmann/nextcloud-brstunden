@@ -1,6 +1,12 @@
 OC.L10N.register(
     "brstunden",
     {
+    "Eigene vergangene Monate anlegen und ändern": "Create and change own past months",
+    "Eigene vergangene Monate löschen": "Delete own past months",
+    "Eigenen Eintrag anlegen/ändern": "Create/change own entry",
+    "Eigenen Eintrag löschen": "Delete own entry",
+    "Einträge eines anderen BR-Mitglieds korrigieren": "Correct entries of another BR member",
+    "Einträge eines anderen BR-Mitglieds löschen": "Delete entries of another BR member",
     "Erinnerungen": "Reminders",
     " BR-Arbeit und ": " works council work and ",
     " Fortbildung": " further training",
@@ -156,6 +162,7 @@ OC.L10N.register(
     "Fremde Abrechnung exportieren": "Export third-party statement",
     "Fremde PDF-Abrechnung": "Third-party PDF statement",
     "Fremden Eintrag korrigieren": "Correct third-party entry",
+    "Fremden Eintrag löschen": "Delete foreign entry",
     "Fremder Monatswert": "Third-party monthly value",
     "Für den Platzhalter {{": "For the placeholder {{",
     "Für diese BR-Stunden-Funktion fehlt die erforderliche Berechtigung.": "The required permission is missing for this BR hours function.",

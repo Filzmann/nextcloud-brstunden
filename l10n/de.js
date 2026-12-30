@@ -1,8 +1,15 @@
 OC.L10N.register(
     "brstunden",
     {
+    "Eigene vergangene Monate anlegen und ändern": "Eigene vergangene Monate anlegen und ändern",
+    "Eigene vergangene Monate löschen": "Eigene vergangene Monate löschen",
+    "Eigenen Eintrag anlegen/ändern": "Eigenen Eintrag anlegen/ändern",
+    "Eigenen Eintrag löschen": "Eigenen Eintrag löschen",
+    "Einträge eines anderen BR-Mitglieds korrigieren": "Einträge eines anderen BR-Mitglieds korrigieren",
+    "Einträge eines anderen BR-Mitglieds löschen": "Einträge eines anderen BR-Mitglieds löschen",
     "Erinnerungen": "Erinnerungen",
     "Einstellungen": "Einstellungen",
+    "Fremden Eintrag löschen": "Fremden Eintrag löschen",
     "Meine Adresse": "Meine Adresse",
     " BR-Arbeit und ": " BR-Arbeit und ",
     " Fortbildung": " Fortbildung",

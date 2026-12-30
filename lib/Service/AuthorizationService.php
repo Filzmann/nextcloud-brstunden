@@ -48,6 +48,11 @@ class AuthorizationService {
         $this->assertTargetIsMember($targetUid);
         $this->assertCan($actorUid === $targetUid ? CapabilitySettingsService::ENTRY_MANAGE_OWN : CapabilitySettingsService::ENTRY_MANAGE_FOREIGN);
     }
+    public function assertCanDeleteEntryFor(string $targetUid): void {
+        $actorUid = $this->currentUserId();
+        $this->assertTargetIsMember($targetUid);
+        $this->assertCan($actorUid === $targetUid ? CapabilitySettingsService::ENTRY_DELETE_OWN : CapabilitySettingsService::ENTRY_DELETE_FOREIGN);
+    }
     public function assertCanExportPayrollFor(string $targetUid): void {
         $actorUid = $this->currentUserId();
         $this->assertTargetIsMember($targetUid);

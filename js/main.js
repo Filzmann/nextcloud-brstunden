@@ -415,6 +415,7 @@
             userId: button.dataset.userId || state.currentUser.uid,
             exists: button.dataset.exists === '1',
             canEdit: button.dataset.canEdit === '1',
+            canDelete: button.dataset.canDelete === '1',
             canExport: button.dataset.canExport === '1'
         });
         if (button.dataset.canEdit === '1') byId('brs-entry-hours').focus();
@@ -429,12 +430,16 @@
         const canEdit = isOwn
             ? Boolean(state.permissions['hours.entry.manage-own'])
             : Boolean(entry && entry.canEdit !== false);
+        // Löschen ist eine eigene Berechtigung und unabhängig vom Bearbeiten.
+        const canDelete = isOwn
+            ? Boolean(state.permissions['hours.entry.delete-own'])
+            : Boolean(entry && entry.canDelete !== false);
         byId('brs-entry-hours').disabled = !canEdit;
         byId('brs-entry-released-hours').disabled = !canEdit;
         byId('brs-entry-fobi-hours').disabled = !canEdit;
         byId('brs-entry-note').disabled = !canEdit;
         byId('brs-save-entry').disabled = !canEdit;
-        byId('brs-delete-entry').disabled = !entry || !entry.exists || !canEdit;
+        byId('brs-delete-entry').disabled = !entry || !entry.exists || !canDelete;
         byId('brs-download-payroll').disabled = !entry || !entry.exists || entry.canExport === false;
     }
 

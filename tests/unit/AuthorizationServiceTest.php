@@ -44,6 +44,8 @@ namespace {
             self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],
             self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR],
             self::ENTRY_MANAGE_FOREIGN => [],
+            self::ENTRY_DELETE_OWN => [BrGroupsService::ROLE_MEMBER],
+            self::ENTRY_DELETE_FOREIGN => [],
         ];
         public function __construct() {}
         public function rolesFor(string $capability): array { return $this->assignments[$capability] ?? []; }
@@ -56,6 +58,25 @@ namespace {
 
     $settings->assignments[CapabilitySettingsService::ENTRY_MANAGE_FOREIGN] = [BrGroupsService::ROLE_CHAIR];
     $authorization->assertCanManageEntryFor('target');
+
+    // Löschen ist eine eigene Capability: Mitgliedschaft allein genügt nicht ohne delete-own.
+    $settings->assignments[CapabilitySettingsService::ENTRY_DELETE_OWN] = [];
+    $deniedDelete = false;
+    try {
+        $authorization->assertCanDeleteEntryFor('actor');
+    } catch (\DomainException) {
+        $deniedDelete = true;
+    }
+    assertSameValue(true, $deniedDelete, 'Deleting an own entry without delete-own must be rejected even for a member.');
+    $settings->assignments[CapabilitySettingsService::ENTRY_DELETE_OWN] = [BrGroupsService::ROLE_MEMBER];
+    $authorization->assertCanDeleteEntryFor('actor');
+    $deniedForeignDelete = false;
+    try {
+        $authorization->assertCanDeleteEntryFor('target');
+    } catch (\DomainException) {
+        $deniedForeignDelete = true;
+    }
+    assertSameValue(true, $deniedForeignDelete, 'Deleting a foreign entry without delete-foreign must be rejected even for a chair.');
 
     $before = $groups->memberships;
     $denied = false;

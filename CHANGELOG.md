@@ -1,6 +1,12 @@
 # Changelog
 
+## 0.5.3 (2026-12-29)
+
+- Graduelle Berechtigungen auch in der Laufzeit wirksam (2026-12-29, Simon): `hours.entry.delete-own` und `hours.entry.delete-foreign` sind eigene Runtime-Capabilities mit eigenen AppConfig-Schlüsseln und Admin-Labels. `HoursService::deleteEntry()` prüft `AuthorizationService::assertCanDeleteEntryFor()` statt des Verwaltungsrechts; die UI deaktiviert den Löschen-Button unabhängig vom Bearbeiten (`data-can-delete` in der Übersicht). Migration `Version000005Date202612300001` kopiert die bisherige Zuordnung additiv und idempotent in die neuen Schlüssel (Versions-Bump 0.5.2 → 0.5.3, damit `occ upgrade` läuft). PermissionProvider nutzt die echten Capability-Schlüssel. Tests: PermissionProviderTest (9 Zeilen mit echten Schlüsseln), AuthorizationServiceTest (delete-own/delete-foreign positiv+negativ), HoursServiceTest (Löschpfad über Delete-Autorisierung), main-workflow-smoke (Löschen unabhängig vom Bearbeiten); PHP-/JS-Suiten grün, L10nCatalogContractTest OK.
+
 ## 0.5.0 (2026-12-16)
+
+- - Graduelle Berechtigungen (2026-12-29, Simon): Die Eintrags-Capabilities werden in der Matrix pro Operation getrennt projiziert — `hours.entry.manage-own` als `.write` (anlegen/ändern) und `.delete` (löschen), ebenso `hours.entry.manage-foreign`. Die Runtime-Capability und ihre Rollenzuordnung bleiben unverändert; beide Zeilen folgen derselben Zuordnung. 6 neue l10n-Schlüssel. Tests: PermissionProviderTest (9 granulare Zeilen), PHP-/JS-Suiten grün.
 
 - Eigenes PDF-Formular im Admin: Upload (max. 5 MiB, persistent im Entwurf), Eintragsstellen per Rahmen markieren und einem Feld zuordnen (keine Pflichtfelder), Markierungen verschieben und in der Größe ändern, Schriftart/Schriftgröße über die Menüspalte rechts vom Dokument, Beispieltexte in den Rahmen. Freigabe erst nach „Entwurf freigeben“ wirksam.
 - PDF-Export: Marker-Werte und grafische Unterschrift (Datei oder Touch-Zeichnung, wird nicht auf dem Server gespeichert) werden an den markierten Stellen eingestempelt; Overlay-Stream mit eigenem Grafikzustand (sichtbar auch bei weißer Füllfarbe des Original-Streams).

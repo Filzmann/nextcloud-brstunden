@@ -33,18 +33,22 @@ final class BrStundenPermissionProvider implements PermissionProvider {
         }
         $groups = $this->source->groupIds();
         $assignments = $this->source->assignments();
+        // [0] = Capability-Key für die Zuordnung (Runtime), [1] = angezeigter Regel-Schlüssel
+        // (bei gradueller Aufteilung pro Operation abgeleitet), Rest wie gehabt.
         $definitions = [
-            [CapabilitySettingsService::OVERVIEW_READ_OWN, $this->t('Stundenübersicht'), $this->t('Eigene Zeile'), $this->t('Nur die eigene Zeile in der Jahresübersicht sehen'), $this->t('Eigene Zeile sehen'), 'own-row', true],
-            [CapabilitySettingsService::OVERVIEW_READ, $this->t('Stundenübersicht'), $this->t('Fremde Zeilen'), $this->t('Die Zeilen aller anderen BR-Mitglieder in der Jahresübersicht sehen'), $this->t('Fremde Zeilen sehen'), 'foreign-rows', false],
-            [CapabilitySettingsService::ENTRY_MANAGE_OWN, 'Stundeneintrag', $this->t('Eigener Monatswert'), $this->t('Eigene vergangene Monate anlegen, ändern und löschen'), $this->t('Eigenen Eintrag verwalten'), 'own-month', true],
-            [CapabilitySettingsService::PAYROLL_EXPORT_OWN, 'Abrechnung', $this->t('Eigene PDF-Abrechnung'), $this->t('Eigene Monatsabrechnung erzeugen'), $this->t('Eigene Abrechnung exportieren'), 'own-payroll', true],
-            [CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN, 'Abrechnung', $this->t('Fremde PDF-Abrechnung'), $this->t('Monatsabrechnung eines anderen BR-Mitglieds erzeugen'), $this->t('Fremde Abrechnung exportieren'), 'foreign-payroll', false],
-            [CapabilitySettingsService::REMINDER_DASHBOARD, 'Erinnerungen', 'Reminder-Vorschau', $this->t('Fehlende Monatseinträge und Mailstatus lesen'), $this->t('Reminder-Vorschau lesen'), 'all-member-reminders', false],
-            [CapabilitySettingsService::ENTRY_MANAGE_FOREIGN, 'Stundeneintrag', $this->t('Fremder Monatswert'), $this->t('Einträge eines anderen BR-Mitglieds korrigieren oder löschen'), $this->t('Fremden Eintrag korrigieren'), 'foreign-month', false],
+            [CapabilitySettingsService::OVERVIEW_READ_OWN, CapabilitySettingsService::OVERVIEW_READ_OWN, $this->t('Stundenübersicht'), $this->t('Eigene Zeile'), $this->t('Nur die eigene Zeile in der Jahresübersicht sehen'), $this->t('Eigene Zeile sehen'), 'own-row', true],
+            [CapabilitySettingsService::OVERVIEW_READ, CapabilitySettingsService::OVERVIEW_READ, $this->t('Stundenübersicht'), $this->t('Fremde Zeilen'), $this->t('Die Zeilen aller anderen BR-Mitglieder in der Jahresübersicht sehen'), $this->t('Fremde Zeilen sehen'), 'foreign-rows', false],
+            [CapabilitySettingsService::ENTRY_MANAGE_OWN, CapabilitySettingsService::ENTRY_MANAGE_OWN, 'Stundeneintrag', $this->t('Eigener Monatswert'), $this->t('Eigene vergangene Monate anlegen und ändern'), $this->t('Eigenen Eintrag anlegen/ändern'), 'own-month', true],
+            [CapabilitySettingsService::ENTRY_DELETE_OWN, CapabilitySettingsService::ENTRY_DELETE_OWN, 'Stundeneintrag', $this->t('Eigener Monatswert'), $this->t('Eigene vergangene Monate löschen'), $this->t('Eigenen Eintrag löschen'), 'own-month', true],
+            [CapabilitySettingsService::PAYROLL_EXPORT_OWN, CapabilitySettingsService::PAYROLL_EXPORT_OWN, 'Abrechnung', $this->t('Eigene PDF-Abrechnung'), $this->t('Eigene Monatsabrechnung erzeugen'), $this->t('Eigene Abrechnung exportieren'), 'own-payroll', true],
+            [CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN, CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN, 'Abrechnung', $this->t('Fremde PDF-Abrechnung'), $this->t('Monatsabrechnung eines anderen BR-Mitglieds erzeugen'), $this->t('Fremde Abrechnung exportieren'), 'foreign-payroll', false],
+            [CapabilitySettingsService::REMINDER_DASHBOARD, CapabilitySettingsService::REMINDER_DASHBOARD, 'Erinnerungen', 'Reminder-Vorschau', $this->t('Fehlende Monatseinträge und Mailstatus lesen'), $this->t('Reminder-Vorschau lesen'), 'all-member-reminders', false],
+            [CapabilitySettingsService::ENTRY_MANAGE_FOREIGN, CapabilitySettingsService::ENTRY_MANAGE_FOREIGN, 'Stundeneintrag', $this->t('Fremder Monatswert'), $this->t('Einträge eines anderen BR-Mitglieds korrigieren'), $this->t('Fremden Eintrag korrigieren'), 'foreign-month', false],
+            [CapabilitySettingsService::ENTRY_DELETE_FOREIGN, CapabilitySettingsService::ENTRY_DELETE_FOREIGN, 'Stundeneintrag', $this->t('Fremder Monatswert'), $this->t('Einträge eines anderen BR-Mitglieds löschen'), $this->t('Fremden Eintrag löschen'), 'foreign-month', false],
         ];
         $rules = [];
-        foreach ($definitions as [$permission, $type, $name, $detail, $label, $scope, $selfScoped]) {
-            $roles = $assignments[$permission] ?? [];
+        foreach ($definitions as [$capability, $permission, $type, $name, $detail, $label, $scope, $selfScoped]) {
+            $roles = $assignments[$capability] ?? [];
             $effect = $roles === [] ? 'deny' : 'allow';
             $condition = $roles === []
                 ? PermissionCondition::authenticated()
