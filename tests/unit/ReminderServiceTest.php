@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OCP { interface IURLGenerator { public function linkToRouteAbsolute($routeName, $arguments = []): string; } }
+namespace OCP { interface IURLGenerator { public function linkToRouteAbsolute($routeName, $arguments = []): string; } interface IL10N { public function t(string $text, array $parameters = []): string; } }
 namespace OCP\Mail { interface IMailer { public function createMessage(): object; public function send($message): array; } }
 namespace {
 
@@ -205,6 +205,42 @@ namespace {
     );
     assertSameValue('send_monthly_reminder', $logger->errors[0]['action'], 'Failed reminders should be logged.');
     assertSameValue(['uid' => 'simon', 'year' => 2026], $logger->errors[0]['context'], 'Failure logs should include safe context.');
+
+    // Produktionspfad: injiziertes IL10N (z.B. englische Instanzsprache). Das reale
+    // OC\L10N\L10N::t() ersetzt {name}-Platzhalter NICHT (vsprintf), die Ersetzung
+    // muss nach der Uebersetzung erfolgen.
+    $en = [
+        'Hallo {name},' => 'Hello {name},',
+        'für die BR-Stunden {year} fehlen bei dir noch folgende Monate:' => 'the following months are still missing for your BR hours in {year}:',
+        'Bitte trage die Stunden in BR-Stunden nach:' => 'Please enter the hours in BR hours:',
+        'Diese Erinnerung wurde automatisch am Monatsende erzeugt.' => 'This reminder was generated automatically at the end of the month.',
+        'BR-Stunden: fehlende Monate eintragen' => 'BR hours: enter missing months',
+    ];
+    $l10n = new class($en) implements \OCP\IL10N {
+        public function __construct(private array $map) {
+        }
+
+        public function t(string $text, array $parameters = []): string {
+            $translated = $this->map[$text] ?? $text;
+
+            return vsprintf($translated, $parameters);
+        }
+    };
+
+    $l10nService = new ReminderService($members, $hours, $calendar, $runs, $mailer, $urlGenerator, $logger, $l10n);
+    $mailer->messages = [];
+    $mailer->failSend = false;
+    $runs->beginResult = true;
+    $runs->begun = [];
+    $runs->finished = [];
+    $l10nResult = $l10nService->sendMonthlyReminders(new DateTimeImmutable('2026-07-31'));
+    assertSameValue(1, $l10nResult['sent'], 'Reminders with injected l10n should still send.');
+    assertSameValue('BR hours: enter missing months', $mailer->messages[0]->subject, 'Subject should be translated via l10n.');
+    assertSameValue(true, str_contains($mailer->messages[0]->body, 'Hello Simon Test,'), 'Translated mail body must fill the name placeholder.');
+    assertSameValue(true, str_contains($mailer->messages[0]->body, 'BR hours in 2026'), 'Translated mail body must fill the year placeholder.');
+    assertSameValue(true, str_contains($mailer->messages[0]->body, 'the following months are still missing'), 'Translated mail body should use the translated text.');
+    assertSameValue(false, str_contains($mailer->messages[0]->body, '{name}'), 'Translated mail body must not contain unresolved placeholders.');
+    assertSameValue(false, str_contains($mailer->messages[0]->body, '{year}'), 'Translated mail body must not contain unresolved placeholders.');
 
     echo 'ReminderService tests passed' . PHP_EOL;
 }
