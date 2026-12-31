@@ -21,10 +21,12 @@ class ReminderService {
         private ?IL10N $l10n = null) {
     }
 
-    /** Lokalisierung fachlicher Texte; im Test ohne IL10N identity mit Platzhalter-Ersetzung. */
+    /** Lokalisierung fachlicher Texte; {platzhalter} werden nach der Uebersetzung ersetzt, da IL10N::t() nur sprintf-Platzhalter (%s) auswertet. */
     private function t(string $text, array $params = []): string
     {
-        if ($this->l10n !== null) return $this->l10n->t($text, $params);
+        if ($this->l10n !== null) {
+            $text = $this->l10n->t($text);
+        }
         foreach ($params as $name => $value) {
             $text = str_replace('{' . $name . '}', (string)$value, $text);
         }
