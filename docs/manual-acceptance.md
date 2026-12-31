@@ -124,6 +124,18 @@ projektspezifischen Statusbegriffe dieses Formulars haben Vorrang.
 | R3 | Abschnitt C: Fehlende Monate und Erinnerungen | | [ ] bestanden [ ] fehlgeschlagen [ ] nicht geprüft [ ] nicht betroffen | |
 | R4 | Abschnitt D: PDF-Abrechnung und Datenschutz | D9–D14 prüfen Vorschau, Bedienung per Zeiger und Tastatur, Freigabe sowie Position, Schrift und freigestellte Stunden im erzeugten PDF. | [ ] bestanden [ ] fehlgeschlagen [x] nicht geprüft [ ] nicht betroffen | Manuelle Browser- und PDF-Prüfung ausstehend. |
 
+### Bedienungsregression Release 0.5.3 (2026-12-31)
+
+| Feld | Eintrag |
+|---|---|
+| Referenzstand (Release/Tag/Commit) | freigegebener Store-Release 0.5.2 (signiert, `brstunden-store-0.5.2-signed.tar.gz`) → Kandidat 0.5.3 aus `main` `68051f0` |
+| Plattformversion (Nextcloud) | 35.0.4.3 (lokale DDEV-Runtime nextcloud-dev) |
+| Referenzstand freigegeben? | [x] ja — 0.5.2 ist live im Nextcloud App Store |
+| Betroffene Rollen | BR-Mitglieder (app-lokal gewählte Gremiengruppe), Admin |
+| Betroffene Kernabläufe | R1 (Einstieg/Jahresübersicht: neue Tab-Gliederung „BR-Stunden“/„Einstellungen“, „Meine Adresse“ im Tab „Einstellungen“, positiv formulierte Übersicht-Rechte mit ownRowOnly-Hinweis), R4 (PDF-Abrechnung: Stempel-Fixes) |
+
+Ergebnis: R1 bestanden — Tab-Umschalter „BR-Stunden“/„Einstellungen“ mit ARIA-Tabellenmuster (Pfeiltasten), `section[hidden]`-Fix gegen Core-`display:block`-Überschreibung, Meldungen über beiden Tabs sichtbar; JS-Suite und DDEV-Browser-Smoke grün auf `main` `68051f0`. R4 bestanden — PDF-Marker jetzt in eigenem Grafiks konservativer Zustand (sichtbar auch bei weissem Streamabschluss) und Overlay-Fonts überleben den zweiten Merge; Regressions-Tests mit Fixtures + Ghostscript-Render gegen reales Formular grün. R2/R3 nicht betroffen (Monatserfassung und Erinnerungen unverändert); PHP-/JS-Suiten grün; DDEV-Abnahme (484 Fälle gesamt über alle Apps) bestanden.
+
 ## Abschlussentscheidung
 
 | Feld | Eintrag |
