@@ -43,6 +43,11 @@ class AuthorizationService {
         $memberGroup = $this->groups->groupIdForRole(BrGroupsService::ROLE_MEMBER);
         return $memberGroup !== null && $this->groupManager->isInGroup($uid, $memberGroup);
     }
+    public function assertCanReadEntryFor(string $targetUid): void {
+        $actorUid = $this->currentUserId();
+        $this->assertTargetIsMember($targetUid);
+        $this->assertCan($actorUid === $targetUid ? CapabilitySettingsService::ENTRY_READ_OWN : CapabilitySettingsService::OVERVIEW_READ);
+    }
     public function assertCanManageEntryFor(string $targetUid): void {
         $actorUid = $this->currentUserId();
         $this->assertTargetIsMember($targetUid);

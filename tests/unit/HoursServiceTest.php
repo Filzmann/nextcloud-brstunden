@@ -96,6 +96,7 @@ $authorization = new class extends AuthorizationService {
     public array $capabilities = [
         'hours.overview.read-own' => true,
         'hours.overview.read' => true,
+        'hours.entry.read-own' => true,
     ];
     public array $permissions = [
         'hours.entry.manage-own' => true,
@@ -216,7 +217,7 @@ assertSameValue($savedBefore, $entries->saved, 'A rejected foreign target must n
 // Ohne „Fremde Zeilen sehen“, aber mit „Eigene Zeile sehen“ bleibt die App
 // erreichbar und zeigt nur die eigene Zeile.
 $authorization->deny = false;
-$authorization->capabilities = ['hours.overview.read' => false, 'hours.overview.read-own' => true];
+$authorization->capabilities = ['hours.overview.read' => false, 'hours.overview.read-own' => true, 'hours.entry.read-own' => true];
 $stateWithoutOverview = $service->state();
 assertSameValue('simon', $stateWithoutOverview['currentUser']['uid'], 'State must stay available without the foreign-rows permission.');
 $restricted = $service->yearOverview(2026);
@@ -241,5 +242,11 @@ $authorization->capabilities = ['hours.overview.read' => true, 'hours.overview.r
 $full = $service->yearOverview(2026);
 assertSameValue(false, $full['ownRowOnly'], 'Overview with the permission must not be flagged as own-row-only.');
 assertSameValue(['simon', 'alex'], array_column(array_map(static fn(array $row): array => $row['member'], $full['rows']), 'uid'), 'Overview with the permission must contain all member rows.');
+
+// Lesen eigener Stunden ist eine eigene Capability: ohne entry.read-own wird die eigene Zeile nicht ausgeliefert.
+$authorization->capabilities = ['hours.overview.read' => false, 'hours.overview.read-own' => true, 'hours.entry.read-own' => false];
+$noRead = $service->yearOverview(2026);
+assertSameValue([], $noRead['rows'], 'Overview without entry.read-own must not deliver the own row.');
+$authorization->capabilities = ['hours.overview.read' => false, 'hours.overview.read-own' => true, 'hours.entry.read-own' => true];
 
 echo 'HoursService tests passed' . PHP_EOL;

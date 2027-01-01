@@ -229,8 +229,9 @@ Auflösung Rolle → Gruppe (in dieser Reihenfolge):
 
 Der Standard ist:
 
-- eigene Zeile in der Jahresübersicht sehen, eigene Stunden verwalten und
-  eigene Abrechnung exportieren: alle BR-Mitglieder;
+- eigene Zeile in der Jahresübersicht sehen, eigene Monatswerte lesen
+  (`hours.entry.read-own`), eigene Stunden verwalten und eigene Abrechnung
+  exportieren: alle BR-Mitglieder;
 - fremde Zeilen in der Jahresübersicht sehen, fremde Abrechnung exportieren
   und Reminder-Vorschau lesen: Vorsitz
   (die Stellvertretung wird wie der Vorsitz gewertet);

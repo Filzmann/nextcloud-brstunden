@@ -4,6 +4,8 @@ OC.L10N.register(
     "Eigene vergangene Monate anlegen und ändern": "Create and change own past months",
     "Eigene vergangene Monate löschen": "Delete own past months",
     "Eigenen Eintrag anlegen/ändern": "Create/change own entry",
+    "Eigene Monatswerte lesen": "Read own monthly values",
+    "Eigenen Eintrag lesen": "Read own entry",
     "Eigenen Eintrag löschen": "Delete own entry",
     "Einträge eines anderen BR-Mitglieds korrigieren": "Correct entries of another BR member",
     "Einträge eines anderen BR-Mitglieds löschen": "Delete entries of another BR member",

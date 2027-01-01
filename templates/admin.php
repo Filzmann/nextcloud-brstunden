@@ -28,6 +28,7 @@ $permissionRoles = [
 $capabilities = [
     'hours.overview.read-own' => ['Eigene Zeile sehen', 'Zeigt die eigene Zeile in der Jahresübersicht.'],
     'hours.overview.read' => ['Fremde Zeilen sehen', 'Zeigt die Zeilen aller anderen BR-Mitglieder in der Jahresübersicht.'],
+    'hours.entry.read-own' => ['Eigene Stunden lesen', 'Erlaubt das Lesen eigener Monatswerte.'],
     'hours.entry.manage-own' => ['Eigene Stunden anlegen/ändern', 'Erlaubt das Anlegen und Ändern eigener Monatswerte.'],
     'hours.entry.delete-own' => ['Eigene Stunden löschen', 'Erlaubt das Löschen eigener Monatswerte.'],
     'hours.entry.delete-foreign' => ['Fremde Stunden löschen', 'Erlaubt das Löschen von Monatswerten anderer BR-Mitglieder; standardmäßig deaktiviert.'],

@@ -252,6 +252,8 @@
     "Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; fehlende Gruppen können hier beim Speichern neu angelegt werden. BR-Stunden ändert keine Mitgliedschaften.": "Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; fehlende Gruppen können hier beim Speichern neu angelegt werden. BR-Stunden ändert keine Mitgliedschaften.",
     "Eigene vergangene Monate anlegen und ändern": "Eigene vergangene Monate anlegen und ändern",
     "Eigenen Eintrag anlegen/ändern": "Eigenen Eintrag anlegen/ändern",
+    "Eigene Monatswerte lesen": "Eigene Monatswerte lesen",
+    "Eigenen Eintrag lesen": "Eigenen Eintrag lesen",
     "Eigene vergangene Monate löschen": "Eigene vergangene Monate löschen",
     "Eigenen Eintrag löschen": "Eigenen Eintrag löschen",
     "Einträge eines anderen BR-Mitglieds korrigieren": "Einträge eines anderen BR-Mitglieds korrigieren",
