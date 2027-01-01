@@ -12,6 +12,7 @@ $documentController = (string)file_get_contents($root . '/lib/Controller/Documen
 foreach ([
     'hours.overview.read-own',
     'hours.overview.read',
+    'hours.entry.read-own',
     'hours.entry.manage-own',
     'hours.payroll.export-own',
     'hours.payroll.export-foreign',

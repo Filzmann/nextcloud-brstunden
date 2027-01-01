@@ -12,6 +12,7 @@ use OCP\IAppConfig;
 class CapabilitySettingsService {
     public const OVERVIEW_READ_OWN = 'hours.overview.read-own';
     public const OVERVIEW_READ = 'hours.overview.read';
+    public const ENTRY_READ_OWN = 'hours.entry.read-own';
     public const ENTRY_MANAGE_OWN = 'hours.entry.manage-own';
     public const ENTRY_DELETE_OWN = 'hours.entry.delete-own';
     public const ENTRY_DELETE_FOREIGN = 'hours.entry.delete-foreign';
@@ -23,6 +24,7 @@ class CapabilitySettingsService {
     public const CONFIG_KEYS = [
         self::OVERVIEW_READ_OWN => 'permission_roles_overview_read_own',
         self::OVERVIEW_READ => 'permission_roles_overview_read',
+        self::ENTRY_READ_OWN => 'permission_roles_entry_read_own',
         self::ENTRY_MANAGE_OWN => 'permission_roles_entry_manage_own',
         self::ENTRY_DELETE_OWN => 'permission_roles_entry_delete_own',
         self::ENTRY_DELETE_FOREIGN => 'permission_roles_entry_delete_foreign',
@@ -45,6 +47,7 @@ class CapabilitySettingsService {
         // der Vorsitz zusätzlich die fremden Zeilen der Jahresübersicht.
         self::OVERVIEW_READ_OWN => [BrGroupsService::ROLE_MEMBER],
         self::OVERVIEW_READ => [BrGroupsService::ROLE_CHAIR],
+        self::ENTRY_READ_OWN => [BrGroupsService::ROLE_MEMBER],
         self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
         self::ENTRY_DELETE_OWN => [BrGroupsService::ROLE_MEMBER],
         self::ENTRY_DELETE_FOREIGN => [],

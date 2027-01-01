@@ -360,6 +360,8 @@
     "Ordne jeder BR-Rolle eine vorhandene Nextcloud-Gruppe zu. Ohne app-lokale Zuordnung übernimmt BR-Stunden die BR-Identitätsgruppen der Organisationsdefinition (flz_organization V1), sofern dort hinterlegt; eine app-lokale Zuordnung hat Vorrang. Die Berechtigungsmatrix (flz_permission_matrix) ist optional und zeigt die Rechte nur an. Gruppen werden in der Nextcloud-Benutzerverwaltung gepflegt; fehlende Gruppen können hier beim Speichern neu angelegt werden. BR-Stunden ändert keine Mitgliedschaften.": "Assign an existing Nextcloud group to each works council role. Without a local assignment, BR-Stunden uses the works council identity groups from the organization definition (flz_organization V1) where configured; a local assignment takes precedence. The permission matrix (flz_permission_matrix) is optional and only displays rights. Groups are maintained in Nextcloud user management; missing groups can be created here on save. BR-Stunden does not change memberships.",
     "Eigene vergangene Monate anlegen und ändern": "Create and change own past months",
     "Eigenen Eintrag anlegen/ändern": "Create/change own entry",
+    "Eigene Monatswerte lesen": "Read own monthly values",
+    "Eigenen Eintrag lesen": "Read own entry",
     "Eigene vergangene Monate löschen": "Delete own past months",
     "Eigenen Eintrag löschen": "Delete own entry",
     "Einträge eines anderen BR-Mitglieds korrigieren": "Correct entries of another BR member",

@@ -41,6 +41,7 @@ namespace {
         public array $assignments = [
             self::OVERVIEW_READ => [BrGroupsService::ROLE_MEMBER],
             self::ENTRY_MANAGE_OWN => [BrGroupsService::ROLE_MEMBER],
+            self::ENTRY_READ_OWN => [BrGroupsService::ROLE_MEMBER],
             self::PAYROLL_EXPORT_FOREIGN => [BrGroupsService::ROLE_CHAIR],
             self::REMINDER_DASHBOARD => [BrGroupsService::ROLE_CHAIR],
             self::ENTRY_MANAGE_FOREIGN => [],
@@ -77,6 +78,18 @@ namespace {
         $deniedForeignDelete = true;
     }
     assertSameValue(true, $deniedForeignDelete, 'Deleting a foreign entry without delete-foreign must be rejected even for a chair.');
+
+    // Lesen ist eine eigene Capability: eigene Einträge nur mit entry.read-own.
+    $authorization->assertCanReadEntryFor('actor');
+    $settings->assignments[CapabilitySettingsService::ENTRY_READ_OWN] = [];
+    $deniedRead = false;
+    try {
+        $authorization->assertCanReadEntryFor('actor');
+    } catch (\DomainException) {
+        $deniedRead = true;
+    }
+    assertSameValue(true, $deniedRead, 'Reading an own entry without entry.read-own must be rejected even for a member.');
+    $settings->assignments[CapabilitySettingsService::ENTRY_READ_OWN] = [BrGroupsService::ROLE_MEMBER];
 
     $before = $groups->memberships;
     $denied = false;

@@ -26,6 +26,7 @@ namespace {
     assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::OVERVIEW_READ_OWN), 'Die eigene Zeile muss standardmäßig jedem BR-Mitglied offenstehen.');
     assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::OVERVIEW_READ), 'Fremde Zeilen müssen standardmäßig dem Vorsitz vorbehalten sein.');
     assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::ENTRY_MANAGE_OWN), 'BS2 must default to every BR member.');
+    assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::ENTRY_READ_OWN), 'Eigene Stunden lesen (entry.read-own) muss standardmäßig jedem BR-Mitglied offenstehen.');
     assertSameValue([BrGroupsService::ROLE_MEMBER], $settings->rolesFor(CapabilitySettingsService::PAYROLL_EXPORT_OWN), 'BS3 own export must default to every BR member.');
     assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::PAYROLL_EXPORT_FOREIGN), 'BS3 foreign export must default to chair; the deputy group is treated as chair.');
     assertSameValue([BrGroupsService::ROLE_CHAIR], $settings->rolesFor(CapabilitySettingsService::REMINDER_DASHBOARD), 'BS4 must default to chair; the deputy group is treated as chair.');

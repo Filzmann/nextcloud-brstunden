@@ -45,6 +45,7 @@ namespace {
     assertSameValue([
         'hours.overview.read-own',
         'hours.overview.read',
+        'hours.entry.read-own',
         'hours.entry.manage-own',
         'hours.entry.delete-own',
         'hours.payroll.export-own',
@@ -52,12 +53,16 @@ namespace {
         'hours.reminders.read',
         'hours.entry.manage-foreign',
         'hours.entry.delete-foreign',
-    ], array_keys($byPermission), 'Neun granulare Zeilen: Bearbeiten und Löschen sind eigene Runtime-Capabilities.');
+    ], array_keys($byPermission), 'Zehn granulare Zeilen: Lesen, Bearbeiten und Löschen sind eigene Runtime-Capabilities.');
     assertSameValue('all', $byPermission['hours.overview.read-own']->condition->operator, 'Die eigene Zeile benötigt Mitgliedschaft UND Selbstbezug.');
     assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.overview.read-own']->condition->children), 'Die eigene Zeile muss an die Mitgliedergruppe gebunden sein.');
     assertSameValue('br-members', $byPermission['hours.overview.read-own']->condition->children[0]->groupId, 'Die eigene Zeile muss standardmäßig an alle Mitglieder gebunden sein.');
     assertSameValue('any', $byPermission['hours.overview.read']->condition->operator, 'Fremde Zeilen müssen standardmäßig dem Vorsitz (inkl. Stellvertretung) vorbehalten sein.');
     assertSameValue(['br-chair', 'br-deputy'], array_map(static fn($condition): ?string => $condition->groupId, $byPermission['hours.overview.read']->condition->children), 'Fremde Zeilen müssen Vorsitz und Stellvertretung umfassen.');
+    assertSameValue('allow', $byPermission['hours.entry.read-own']->effect, 'Eigene Einträge lesen bleibt aktiv.');
+    assertSameValue('all', $byPermission['hours.entry.read-own']->condition->operator, 'Lesen eigener Einträge benötigt Mitgliedschaft UND Selbstbezug.');
+    assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.entry.read-own']->condition->children), 'Der Selbstbezug darf die Mitgliedschaft nicht ersetzen.');
+    assertSameValue('br-members', $byPermission['hours.entry.read-own']->condition->children[0]->groupId, 'Lesen eigener Einträge muss an die Mitgliedergruppe gebunden sein.');
     assertSameValue('all', $byPermission['hours.entry.manage-own']->condition->operator, 'Eigene Einträge benötigen Mitgliedschaft UND Selbstbezug.');
     assertSameValue(['group', 'self'], array_map(static fn($condition): string => $condition->operator, $byPermission['hours.entry.manage-own']->condition->children), 'Der Selbstbezug darf die Mitgliedschaft nicht ersetzen.');
     assertSameValue('all', $byPermission['hours.payroll.export-own']->condition->operator, 'Own payroll export must retain self scope.');

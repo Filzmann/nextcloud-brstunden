@@ -98,7 +98,8 @@ class HoursService {
 
     /**
      * Sichtbarkeit der Jahresübersicht als positive Rechte: volle Übersicht bei
-     * „Fremde Zeilen sehen“, nur die eigene Zeile bei „Eigene Zeile sehen“.
+     * „Fremde Zeilen sehen“, nur die eigene Zeile bei „Eigene Zeile sehen“ UND
+     * „Eigene Stunden lesen“ (eigenes Lesen ist eine eigene Capability).
      *
      * @return array{0: bool, 1: bool} [volle Übersicht, eigene Zeile sichtbar]
      */
@@ -106,7 +107,8 @@ class HoursService {
     {
         return [
             $this->authorization->can(CapabilitySettingsService::OVERVIEW_READ),
-            $this->authorization->can(CapabilitySettingsService::OVERVIEW_READ_OWN),
+            $this->authorization->can(CapabilitySettingsService::OVERVIEW_READ_OWN)
+                && $this->authorization->can(CapabilitySettingsService::ENTRY_READ_OWN),
         ];
     }
 
