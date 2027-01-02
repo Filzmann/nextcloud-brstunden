@@ -28,6 +28,39 @@ namespace OCP\EventDispatcher {
     }
 }
 
+namespace OCA\FlzPermissionMatrix\PublicApi\V1 {
+    if (!interface_exists(PermissionChangeHandler::class)) {
+        interface PermissionChangeHandler {
+            public function descriptor(): PermissionChangeHandlerDescriptor;
+            public function supports(string $objectType, string $object, string $appId): bool;
+            public function grant(string $object, string $appId, string $group): array;
+            public function revoke(string $object, string $appId, string $group): array;
+        }
+    }
+    if (!interface_exists(DetailedPermissionChangeHandler::class)) {
+        interface DetailedPermissionChangeHandler extends PermissionChangeHandler {
+            public function supportsDetailed(string $objectType, string $object, string $permission, string $appId): bool;
+            public function grantDetailed(string $objectType, string $object, string $permission, string $appId, string $group): array;
+            public function revokeDetailed(string $objectType, string $object, string $permission, string $appId, string $group): array;
+        }
+    }
+    if (!class_exists(PermissionChangeHandlerDescriptor::class)) {
+        final class PermissionChangeHandlerDescriptor {
+            public function __construct(private string $appId, private string $displayName, private string $contractVersion, private array $capabilities) {}
+            public function appId(): string { return $this->appId; }
+            public function contractVersion(): string { return $this->contractVersion; }
+            public function capabilities(): array { return $this->capabilities; }
+        }
+    }
+    if (!class_exists(RegisterPermissionChangeHandlersEvent::class)) {
+        final class RegisterPermissionChangeHandlersEvent extends \OCP\EventDispatcher\Event {
+            public array $registered = [];
+            public function register(PermissionChangeHandler $handler): void { $this->registered[$handler->descriptor()->appId()] = $handler; }
+            public function handlers(): array { return $this->registered; }
+        }
+    }
+}
+
 namespace {
     require_once dirname(__DIR__) . '/bootstrap.php';
     require_once __DIR__ . '/helpers.php';
