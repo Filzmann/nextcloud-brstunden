@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 (unreleased)
+
+- Detail-Rechte in der Berechtigungsmatrix bearbeitbar: neuer `BrStundenPermissionChangeHandler` (V1, `DetailedPermissionChangeHandler`, Fähigkeit `right-change`) registriert über `RegisterPermissionChangeHandlersEvent`. grant/revoke auf `hours.*`-Zeilen bildet die Gruppe über `BrGroupsService` auf die native Rolle ab (Stv. zählt als Vorsitz) und schreibt die `permission_roles_*`-Liste; unbekannte Gruppen/Capabilities werden abgelehnt. Tests: PermissionChangeHandlerTest, PHP-/JS-/L10n-Suiten grün.
+
 ## 0.5.3 (2026-12-29)
 
 - Graduelle Berechtigungen auch in der Laufzeit wirksam (2026-12-29, Simon): `hours.entry.delete-own` und `hours.entry.delete-foreign` sind eigene Runtime-Capabilities mit eigenen AppConfig-Schlüsseln und Admin-Labels. `HoursService::deleteEntry()` prüft `AuthorizationService::assertCanDeleteEntryFor()` statt des Verwaltungsrechts; die UI deaktiviert den Löschen-Button unabhängig vom Bearbeiten (`data-can-delete` in der Übersicht). Migration `Version000005Date202612300001` kopiert die bisherige Zuordnung additiv und idempotent in die neuen Schlüssel (Versions-Bump 0.5.2 → 0.5.3, damit `occ upgrade` läuft). PermissionProvider nutzt die echten Capability-Schlüssel. Tests: PermissionProviderTest (9 Zeilen mit echten Schlüsseln), AuthorizationServiceTest (delete-own/delete-foreign positiv+negativ), HoursServiceTest (Löschpfad über Delete-Autorisierung), main-workflow-smoke (Löschen unabhängig vom Bearbeiten); PHP-/JS-Suiten grün, L10nCatalogContractTest OK.

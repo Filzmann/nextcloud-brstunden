@@ -85,6 +85,8 @@
     "Die BR-Rollen-Gruppen müssen paarweise verschieden sein. Der Fachzugriff bleibt gesperrt.": "The BR role groups must be pairwise distinct. Domain access remains blocked.",
     "Die BR-Rollen-Gruppen sind nicht konfiguriert.": "The BR role groups are not configured.",
     "Die BR-Rollen-Gruppen werden aktuell aus der Organisationsdefinition (flz_organization V1) übernommen. Speichern Sie dieses Formular, um die Gruppen app-lokal zu hinterlegen und die Übernahme zu überschreiben.": "The BR role groups are currently taken from the organization definition (flz_organization V1). Save this form to store the groups app-locally and override the takeover.",
+    "Die Gruppe ist keiner BR-Berechtigungsrolle zugeordnet.": "The group is not assigned to any BR permission role.",
+    "Ohne Permission-Key ist die Zeile nicht eindeutig; Detailed-Methode verwenden.": "Without a permission key the row is ambiguous; use the detailed method.",
     "Die Berechtigungszuordnung enthält einen unbekannten oder ungültigen Eintrag.": "The permission assignment contains an unknown or invalid entry.",
     "Die Berechtigungszuordnung konnte nicht gespeichert werden.": "The permission assignment could not be saved.",
     "Die Datei ist kein PDF-Dokument.": "The file is not a PDF document.",
